@@ -14,11 +14,11 @@ export interface EventChatbotProps {
   eventId: string;
   eventTitle: string;
   eventImageUrl?: string;
-  organizerPhone?: string;
   primaryColor: string;
   secondaryColor?: string;
   backgroundColor?: string;
   fontStyle?: string;
+  hidden?: boolean; // true = hide the button and the panel (for example while the checkout is open)
 }
 
 // The chat widget: floating button + chat panel.
@@ -27,11 +27,11 @@ export default function EventChatbot({
   eventId,
   eventTitle,
   eventImageUrl,
-  organizerPhone,
   primaryColor,
   secondaryColor,
   backgroundColor,
   fontStyle,
+  hidden = false,
 }: EventChatbotProps) {
   const reduceMotion = useReducedMotion();
   const palette = buildChatPalette(primaryColor, secondaryColor, backgroundColor);
@@ -39,23 +39,26 @@ export default function EventChatbot({
 
   const [open, setOpen] = useState(false);
 
-  const chat = useEventChat({ eventId, eventTitle, organizerPhone });
+  const chat = useEventChat({ eventId });
   const { settleMessages } = chat;
 
-  // closing: do not replay typing or auto-open WhatsApp when the panel is opened again
   const closePanel = useCallback(() => {
     setOpen(false);
-    settleMessages();
-  }, [settleMessages]);
+  }, []);
 
   // opening: show the panel and load the earlier messages of this visitor (if any)
   const { loadHistory } = chat;
   const openPanel = () => {
+    settleMessages(); // do not replay typing or auto-open WhatsApp for messages that arrived while the panel was closed
     setOpen(true);
     loadHistory();
   };
 
   const togglePanel = () => (open ? closePanel() : openPanel());
+
+  // hidden (for example the checkout opened): the panel closes. The component stays mounted, so the chat
+  // is not lost and a reply that is still arriving is not interrupted.
+  if (hidden && open) setOpen(false);
 
   // Esc closes, and the page behind does not scroll when the panel is full screen (mobile)
   useEffect(() => {
@@ -76,7 +79,7 @@ export default function EventChatbot({
   }, [open, closePanel]);
 
   return (
-    <div style={{ fontFamily }}>
+    <div style={{ fontFamily, display: hidden ? 'none' : undefined }}>
       {/* ── Chat panel ── */}
       <AnimatePresence>
         {open && (
@@ -124,7 +127,7 @@ export default function EventChatbot({
               value={chat.input}
               onChange={chat.setInput}
               onSend={() => chat.send(chat.input)}
-              isPending={chat.isPending}
+              isPending={chat.isBusy}
               disabled={chat.historyStatus === 'loading'}
             />
           </motion.div>

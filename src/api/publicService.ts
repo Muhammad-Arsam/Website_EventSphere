@@ -11,34 +11,56 @@ import {
 import { EventTemplateData, ThemeConfigJson } from '@/types/template.types';
 import {
   ChatMessageRequest,
-  ChatMessageResponse,
-  ChatJobResponse,
-  ChatAnswerResult,
+  ChatStreamEvent,
+  ChatStreamResult,
   ChatHistoryItem,
 } from '@/types/chat.types';
 
-// Public chat calls use their own axios instance: no login token and no
+// Public chat history calls use their own axios instance: no login token and no
 // refresh/redirect-to-signin logic, so visitors are never sent to /signin.
 const publicChatClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Backend marked the job as FAILED (a server error on their side).
-export class ChatJobFailedError extends Error {
-  constructor(message?: string) {
-    super(message || 'Chat job failed.');
-    this.name = 'ChatJobFailedError';
-  }
-}
-
-// The job stayed "pending" until our timeout.
+// No data at all came from the stream for too long.
 export class ChatTimeoutError extends Error {
   constructor() {
-    super('The assistant is taking too long to reply.');
+    super('The assistant is taking too long to reply. Please try again.');
     this.name = 'ChatTimeoutError';
   }
 }
+
+// The connection closed before the backend sent its final "done" event (the reply may be incomplete).
+export class ChatStreamInterruptedError extends Error {
+  constructor() {
+    super('The connection was interrupted before the reply finished. Please try again.');
+    this.name = 'ChatStreamInterruptedError';
+  }
+}
+
+// If the backend sends nothing for this long, we stop waiting.
+const CHAT_STREAM_IDLE_TIMEOUT_MS = 180000; // 3 minutes (same wait time as the old polling flow)
+
+// Reads the error text of a failed (non 2xx) stream request.
+const readStreamErrorMessage = async (response: Response): Promise<string> => {
+  const fallback = 'Failed to send your message.';
+  try {
+    const raw = (await response.text()).trim();
+    if (!raw) return fallback;
+    try {
+      const body = JSON.parse(raw) as { detail?: unknown; message?: unknown };
+      if (typeof body.detail === 'string' && body.detail) return body.detail;
+      if (typeof body.message === 'string' && body.message) return body.message;
+      return fallback;
+    } catch {
+      // plain text body (but never show a whole HTML error page to the visitor)
+      return raw.length <= 200 && !raw.startsWith('<') ? raw : fallback;
+    }
+  } catch {
+    return fallback;
+  }
+};
 
 export const publicService = {
   getPublishedEvents: async (): Promise<PublicEventCard[]> => {
@@ -169,51 +191,129 @@ export const publicService = {
     }
   },
 
-  // --- CHATBOT (public, async job based) ---
-  // Step 1: send the question. The backend returns a job_id (status "pending").
-  sendChatMessage: async (
+  // --- CHATBOT (public, streaming) ---
+  // POST /api/public/event/{eventId}/chat/stream answers with Server-Sent Events (text/event-stream):
+  //   data:{"t":"piece of the reply"}                       (many times)
+  //   data:{"done":true,"session_id":"..."}                  (last event)
+  // It is a POST request, so the browser's EventSource cannot be used. We read the stream with fetch.
+  // onToken is called for every text piece. The promise resolves with the full text after the "done" event.
+  streamChatMessage: async (
     eventId: string,
     payload: ChatMessageRequest,
-    signal?: AbortSignal,
-  ): Promise<ChatMessageResponse> => {
-    try {
-      const response = await publicChatClient.post<ChatMessageResponse>(
-        `/api/public/event/${encodeURIComponent(eventId)}/chat`,
-        payload,
-        { signal },
-      );
-      return response.data;
-    } catch (error) {
-      if (axios.isCancel(error)) throw new Error('Request cancelled.');
-      if (axios.isAxiosError(error) && error.response) {
-        const backendMessage =
-          error.response.data?.detail ||
-          error.response.data?.message ||
-          'Failed to send your message.';
-        throw new Error(backendMessage);
-      }
-      throw new Error('Network error. Please check your connection.');
-    }
-  },
+    options: { signal?: AbortSignal; onToken?: (piece: string) => void } = {},
+  ): Promise<ChatStreamResult> => {
+    const { signal, onToken } = options;
+    const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? '').replace(/\/+$/, '');
+    const url = `${baseUrl}/api/public/event/${encodeURIComponent(eventId)}/chat/stream`;
 
-  // Step 2: read the job. status is PENDING, COMPLETED or FAILED.
-  getChatJob: async (jobId: string, signal?: AbortSignal): Promise<ChatJobResponse> => {
-    try {
-      const response = await publicChatClient.get<ChatJobResponse>(
-        `/api/public/event/chat/jobs/${encodeURIComponent(jobId)}`,
-        { signal },
-      );
-      return response.data;
-    } catch (error) {
-      if (axios.isCancel(error)) throw new Error('Request cancelled.');
-      if (axios.isAxiosError(error) && error.response) {
-        const backendMessage =
-          error.response.data?.detail ||
-          error.response.data?.message ||
-          'Failed to fetch the chatbot reply.';
-        throw new Error(backendMessage);
+    // Our own controller: it stops the request when the caller cancels OR when the idle timeout is reached.
+    const controller = new AbortController();
+    let timedOut = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    const armIdleTimer = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, CHAT_STREAM_IDLE_TIMEOUT_MS);
+    };
+    const onCallerAbort = () => controller.abort();
+    if (signal?.aborted) controller.abort();
+    else signal?.addEventListener('abort', onCallerAbort, { once: true });
+
+    // Turns a low level error into the right error for the chat screen.
+    const toChatError = (error: unknown, receivedData: boolean): Error => {
+      if (timedOut) return new ChatTimeoutError();
+      if (signal?.aborted) return new Error('Request cancelled.');
+      if (error instanceof Error && (error.name === 'ChatStreamInterruptedError' || error.name === 'ChatTimeoutError')) {
+        return error;
       }
-      throw new Error('Network error. Please check your connection.');
+      return receivedData
+        ? new ChatStreamInterruptedError()
+        : new Error('Network error. Please check your connection.');
+    };
+
+    let text = '';
+    let sessionId: string | undefined;
+    let finished = false;
+    let receivedData = false;
+
+    // One SSE event = one or more "data:" lines. Unknown events and broken JSON are ignored.
+    const handleEvent = (block: string) => {
+      const dataLines = block
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).replace(/^ /, ''));
+      if (dataLines.length === 0) return;
+
+      let event: ChatStreamEvent;
+      try {
+        event = JSON.parse(dataLines.join('\n')) as ChatStreamEvent;
+      } catch {
+        return;
+      }
+      if (!event || typeof event !== 'object') return;
+
+      if (typeof event.t === 'string' && event.t.length > 0) {
+        text += event.t;
+        onToken?.(event.t);
+      }
+      if (event.done === true) {
+        finished = true;
+        if (typeof event.session_id === 'string') sessionId = event.session_id;
+      }
+    };
+
+    try {
+      armIdleTimer();
+
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      } catch (error) {
+        throw toChatError(error, false);
+      }
+
+      if (!response.ok) throw new Error(await readStreamErrorMessage(response));
+      if (!response.body) throw new ChatStreamInterruptedError();
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      try {
+        while (!finished) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          receivedData = true;
+          armIdleTimer(); // data arrived: restart the idle timer
+
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split(/\r?\n\r?\n/);
+          buffer = blocks.pop() ?? ''; // the last block may be incomplete: keep it for the next chunk
+          for (const block of blocks) {
+            handleEvent(block);
+            if (finished) break;
+          }
+        }
+        buffer += decoder.decode();
+        if (!finished && buffer.trim()) handleEvent(buffer);
+      } catch (error) {
+        throw toChatError(error, receivedData || text.length > 0);
+      } finally {
+        reader.cancel().catch(() => undefined); // free the connection (no problem if it is already closed)
+      }
+
+      if (!finished) throw new ChatStreamInterruptedError();
+      return { text, sessionId };
+    } finally {
+      clearTimeout(idleTimer);
+      signal?.removeEventListener('abort', onCallerAbort);
     }
   },
 
@@ -236,50 +336,5 @@ export const publicService = {
       }
       throw new Error('Network error. Please check your connection.');
     }
-  },
-
-  // Polls the job until it is COMPLETED (returns the answer text),
-  // FAILED (throws ChatJobFailedError) or the timeout is reached
-  // (throws ChatTimeoutError). PENDING and unknown statuses keep polling.
-  waitForChatAnswer: async (
-    jobId: string,
-    options: { intervalMs?: number; timeoutMs?: number; signal?: AbortSignal } = {},
-  ): Promise<ChatAnswerResult> => {
-    const { intervalMs = 1500, timeoutMs = 180000, signal } = options;
-    const startedAt = Date.now();
-
-    while (Date.now() - startedAt < timeoutMs) {
-      if (signal?.aborted) throw new Error('Request cancelled.');
-
-      const job = await publicService.getChatJob(jobId, signal);
-      const status = String(job.status ?? '').toUpperCase();
-
-      if (status === 'FAILED') {
-        throw new ChatJobFailedError(job.error_message ?? undefined);
-      }
-      if (status === 'COMPLETED' || status === 'COMPLETE') {
-        return { status: 'COMPLETED', answer: (job.answer ?? '').trim() };
-      }
-      if (status === 'IRRELEVANT') {
-        return { status: 'IRRELEVANT', answer: (job.answer ?? '').trim() };
-      }
-
-      const elapsed = Date.now() - startedAt;
-      const delay = elapsed < 10000 ? intervalMs : elapsed < 30000 ? 3000 : 5000;
-
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(resolve, delay);
-        signal?.addEventListener(
-          'abort',
-          () => {
-            clearTimeout(timer);
-            reject(new Error('Request cancelled.'));
-          },
-          { once: true },
-        );
-      });
-    }
-
-    throw new ChatTimeoutError();
   },
 };

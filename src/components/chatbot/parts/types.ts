@@ -4,8 +4,9 @@ export interface ChatMsg {
   text: string;
   kind?: 'normal' | 'error';
   time: number;
-  handoffLink?: string;
-  animate?: boolean;
+  handoffLink?: string; // WhatsApp link taken from the AI reply (shows the WhatsApp card)
+  animate?: boolean; // typing effect for a finished text (not used for streamed replies)
+  streaming?: boolean; // true while the reply is still arriving from the stream
   retryText?: string;
   autoOpen?: boolean;
 }

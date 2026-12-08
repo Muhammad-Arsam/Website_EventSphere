@@ -75,6 +75,13 @@ export const getOrCreateSessionId = (eventId: string): string => {
   return created;
 };
 
+// The backend returns session_id in the last event of every reply. If it is a valid UUID, remember it,
+// so the next questions (and the history request) use exactly the id the backend knows.
+export const saveSessionId = (eventId: string, sessionId: string): void => {
+  if (typeof window === 'undefined' || !UUID_PATTERN.test(sessionId)) return;
+  write(eventId, { sessionId, updatedAt: Date.now() });
+};
+
 // Keeps the session alive: the 24 hours count from the last activity.
 export const touchSession = (eventId: string): void => {
   if (typeof window === 'undefined') return;

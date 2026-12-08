@@ -1,10 +1,3 @@
-// (CHAT_FAILED_MESSAGE promises a WhatsApp connection, so it would be misleading).
-export const CHAT_FAILED_NO_WHATSAPP_MESSAGE =
-  "Sorry, something went wrong on our side and we couldn't answer your question. Please try again in a moment.";
-
-// Used if the backend returns IRRELEVANT with an empty answer.
-export const CHAT_IRRELEVANT_FALLBACK = "Sorry, I couldn't help with that one.";
-
 export const MAX_MESSAGE_LENGTH = 500; // frontend limit only, change if you like
 
 export const SUGGESTIONS = [
@@ -13,3 +6,13 @@ export const SUGGESTIONS = [
   'What ticket options are available?',
   'What is the refund policy?',
 ];
+
+// The stream ended but no text came (the backend normally always sends text).
+export const CHAT_EMPTY_ANSWER_FALLBACK = 'Sorry, I do not have an answer for that.';
+
+// The AI reply was only a WhatsApp link, so after we take the link out there is no text left.
+export const CHAT_WHATSAPP_ONLY_TEXT = 'You can message the organizer directly on WhatsApp.';
+
+// true  = the WhatsApp card counts down 4 seconds and opens WhatsApp by itself (visitor can press Cancel).
+// false = the card only shows the "Continue on WhatsApp" button.
+export const WHATSAPP_AUTO_OPEN = true;

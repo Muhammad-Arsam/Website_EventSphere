@@ -2,34 +2,40 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { publicService, ChatJobFailedError, ChatTimeoutError } from '@/api/publicService';
-import { getStoredSessionId, getOrCreateSessionId, touchSession, clearChat } from '@/utils/chatSession';
-import { CHAT_FAILED_MESSAGE, buildChatWhatsAppMessage, buildWhatsAppLink } from '@/utils/chatHelpers';
+import { publicService } from '@/api/publicService';
+import { getStoredSessionId, getOrCreateSessionId, saveSessionId, touchSession, clearChat } from '@/utils/chatSession';
+import { extractWhatsAppLink, hideWhatsAppLinkWhileStreaming } from '@/utils/chatHelpers';
 
-import { CHAT_FAILED_NO_WHATSAPP_MESSAGE, CHAT_IRRELEVANT_FALLBACK } from './chatConstants';
+import { CHAT_EMPTY_ANSWER_FALLBACK, CHAT_WHATSAPP_ONLY_TEXT, WHATSAPP_AUTO_OPEN } from './chatConstants';
 import { ChatMsg } from './types';
 import { historyToMessages } from './historyMapper';
 
 export type HistoryStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+// idle      = nothing is running
+// waiting   = the question was sent, no text has arrived yet (the typing loader is shown)
+// streaming = the reply is arriving piece by piece (the reply bubble is growing)
+type ChatPhase = 'idle' | 'waiting' | 'streaming';
+
 interface UseEventChatOptions {
   eventId: string;
-  eventTitle: string;
-  organizerPhone?: string;
 }
 
-// All chat logic: messages, chat history from the server, session id, sending a question, polling result,
-// failure / irrelevant handling (WhatsApp handoff), retry and "New chat".
+// All chat logic: messages, chat history from the server, session id, sending a question and reading the
+// streamed reply, the WhatsApp card (link comes inside the AI reply), retry and "New chat".
 // It has no screen code, so it can be read and tested on its own.
-export function useEventChat({ eventId, eventTitle, organizerPhone }: UseEventChatOptions) {
+export function useEventChat({ eventId }: UseEventChatOptions) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
-  const [isPending, setIsPending] = useState(false);
+  const [phase, setPhase] = useState<ChatPhase>('idle');
   const [historyStatus, setHistoryStatus] = useState<HistoryStatus>('idle');
+  const isPending = phase === 'waiting'; // show the typing loader
+  const isBusy = phase !== 'idle'; // block a second question
 
   const abortRef = useRef<AbortController | null>(null); // running question
   const historyAbortRef = useRef<AbortController | null>(null); // running history request
   const historyDoneRef = useRef(false); // true once the history is loaded (or there is nothing to load)
+  const busyRef = useRef(false); // true from sending a question until its reply is finished
   const sessionIdRef = useRef('');
   const idCounter = useRef(0);
 
@@ -87,7 +93,8 @@ export function useEventChat({ eventId, eventTitle, organizerPhone }: UseEventCh
     historyAbortRef.current = null;
     historyDoneRef.current = true; // nothing to load for a new session
     setHistoryStatus('ready');
-    setIsPending(false);
+    busyRef.current = false;
+    setPhase('idle');
     clearChat(eventId);
     sessionIdRef.current = '';
     setMessages([]);
@@ -103,37 +110,68 @@ export function useEventChat({ eventId, eventTitle, organizerPhone }: UseEventCh
     setMessages((prev) => prev.map((m) => (m.id === id && m.autoOpen ? { ...m, autoOpen: false } : m)));
   }, []);
 
-  // ── send a question ──
+  // ── send a question and show the streamed reply ──
   const send = useCallback(
     async (rawText: string, isRetry = false) => {
       const text = rawText.trim();
-      if (!text || isPending || historyStatus === 'loading') return;
+      if (!text || busyRef.current || historyStatus === 'loading') return;
 
+      busyRef.current = true;
       setInput('');
       if (!isRetry) {
         setMessages((prev) => [...prev, { id: nextId(), role: 'user', text, time: Date.now() }]);
       }
-      setIsPending(true);
+      setPhase('waiting');
 
       const controller = new AbortController();
       abortRef.current = controller;
 
-      // Failed job or timeout: show the hardcoded error, then hand over to WhatsApp
-      const showFailure = () => {
-        const link = buildWhatsAppLink(organizerPhone, buildChatWhatsAppMessage(eventTitle, text));
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: nextId(),
-            role: 'bot',
-            kind: 'error',
-            text: link ? CHAT_FAILED_MESSAGE : CHAT_FAILED_NO_WHATSAPP_MESSAGE,
-            time: Date.now(),
-            animate: true,
-            handoffLink: link ?? undefined,
-            autoOpen: !!link,
-          },
-        ]);
+      let botId: string | null = null; // the reply bubble (created when the first text arrives)
+      let rawReply = ''; // everything received so far
+
+      // Shows the text received so far. The first call creates the bubble, the next calls grow it.
+      const showStreamedText = () => {
+        const visible = hideWhatsAppLinkWhileStreaming(rawReply);
+        if (botId === null) {
+          if (!visible.trim()) return; // nothing to show yet: the typing loader stays
+          const id = nextId();
+          botId = id;
+          setMessages((prev) => [...prev, { id, role: 'bot', text: visible, time: Date.now(), streaming: true }]);
+          setPhase('streaming');
+          return;
+        }
+        const id = botId;
+        setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, text: visible } : m)));
+      };
+
+      // The reply is complete (or stopped): final text, and the WhatsApp card if the reply has a link.
+      const finishReply = (complete: boolean) => {
+        const { text: replyText, link } = extractWhatsAppLink(rawReply);
+        const finalText = replyText.trim() || (link ? CHAT_WHATSAPP_ONLY_TEXT : complete ? CHAT_EMPTY_ANSWER_FALLBACK : '');
+        const handoff = link ?? undefined;
+        const id = botId;
+
+        if (id !== null) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === id
+                ? { ...m, text: finalText, streaming: false, handoffLink: handoff, autoOpen: !!handoff && WHATSAPP_AUTO_OPEN }
+                : m,
+            ),
+          );
+        } else if (finalText) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: nextId(),
+              role: 'bot',
+              text: finalText,
+              time: Date.now(),
+              handoffLink: handoff,
+              autoOpen: !!handoff && WHATSAPP_AUTO_OPEN,
+            },
+          ]);
+        }
       };
 
       try {
@@ -141,71 +179,57 @@ export function useEventChat({ eventId, eventTitle, organizerPhone }: UseEventCh
         if (sessionIdRef.current) touchSession(eventId);
         else sessionIdRef.current = getOrCreateSessionId(eventId);
 
-        const { job_id } = await publicService.sendChatMessage(
+        const result = await publicService.streamChatMessage(
           eventId,
           { message: text, session_id: sessionIdRef.current },
-          controller.signal,
+          {
+            signal: controller.signal,
+            onToken: (piece) => {
+              if (controller.signal.aborted) return;
+              rawReply += piece;
+              showStreamedText();
+            },
+          },
         );
-        if (!job_id) throw new Error('The assistant did not return a job id.');
+        if (controller.signal.aborted) return;
 
-        const result = await publicService.waitForChatAnswer(job_id, { signal: controller.signal });
-
-        if (result.status === 'IRRELEVANT') {
-          // The AI writes the message. We only add the WhatsApp handoff after it.
-          const link = buildWhatsAppLink(organizerPhone, buildChatWhatsAppMessage(eventTitle, text));
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: nextId(),
-              role: 'bot',
-              text: result.answer || CHAT_IRRELEVANT_FALLBACK,
-              time: Date.now(),
-              animate: true,
-              handoffLink: link ?? undefined,
-              autoOpen: !!link,
-            },
-          ]);
-        } else {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: nextId(),
-              role: 'bot',
-              text: result.answer || 'Sorry, I do not have an answer for that.',
-              time: Date.now(),
-              animate: true,
-            },
-          ]);
+        // Use the session id that the backend confirms (normally it is the same one we sent).
+        if (result.sessionId && result.sessionId.toLowerCase() !== sessionIdRef.current.toLowerCase()) {
+          sessionIdRef.current = result.sessionId;
+          saveSessionId(eventId, result.sessionId);
         }
+
+        rawReply = result.text || rawReply;
+        finishReply(true);
       } catch (err) {
         if (controller.signal.aborted) return;
 
-        if (err instanceof ChatJobFailedError || err instanceof ChatTimeoutError) {
-          showFailure();
-        } else {
-          // Network or request error: let the user retry
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: nextId(),
-              role: 'bot',
-              kind: 'error',
-              text: err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.',
-              time: Date.now(),
-              animate: true,
-              retryText: text,
-            },
-          ]);
-        }
+        // Keep what already arrived (without the typing caret), then show the error with a "Try again" button.
+        if (botId !== null) finishReply(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: nextId(),
+            role: 'bot',
+            kind: 'error',
+            text: err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.',
+            time: Date.now(),
+            animate: true,
+            retryText: text,
+          },
+        ]);
       } finally {
-        if (!controller.signal.aborted) setIsPending(false);
+        if (!controller.signal.aborted) {
+          busyRef.current = false;
+          setPhase('idle');
+        }
       }
     },
-    [eventId, eventTitle, historyStatus, isPending, organizerPhone],
+    [eventId, historyStatus],
   );
 
   const handleRetry = (msg: ChatMsg) => {
-    if (!msg.retryText || isPending) return;
+    if (!msg.retryText || busyRef.current) return;
     setMessages((prev) => prev.filter((m) => m.id !== msg.id));
     send(msg.retryText, true);
   };
@@ -215,6 +239,7 @@ export function useEventChat({ eventId, eventTitle, organizerPhone }: UseEventCh
     input,
     setInput,
     isPending,
+    isBusy,
     historyStatus,
     loadHistory,
     send,

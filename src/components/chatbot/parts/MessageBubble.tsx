@@ -76,6 +76,7 @@ export default function MessageBubble({ msg, palette, onProgress, onTypingDone, 
             <TypewriterText
               text={msg.text}
               animate={!!msg.animate}
+              streaming={!!msg.streaming}
               caretColor={palette.primary}
               onProgress={onProgress}
               onDone={() => onTypingDone(msg.id)}

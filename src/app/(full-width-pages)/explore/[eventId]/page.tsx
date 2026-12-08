@@ -125,11 +125,11 @@ export default function PublicEventPage() {
           eventId={templateData.eventId}
           eventTitle={templateData.title}
           eventImageUrl={templateData.imageUrl}
-          organizerPhone={templateData.organizerPhone}
           primaryColor={templateData.primaryColor}
           secondaryColor={templateData.secondaryColor}
           backgroundColor={templateData.backgroundColor}
           fontStyle={templateData.fontStyle}
+          hidden={checkoutOpen}
         />
       )}
     </>

@@ -8,6 +8,7 @@ import { countVisibleChars, parseMarkdown, sliceBlocks } from './markdown';
 interface TypewriterTextProps {
   text: string; // Markdown text from the AI
   animate: boolean; // false = show the full text immediately
+  streaming?: boolean; // true while the text is still arriving from the stream (the text grows, caret stays)
   caretColor?: string;
   onProgress?: () => void; // called on every step (used to keep the chat scrolled down)
   onDone?: () => void;
@@ -16,7 +17,8 @@ interface TypewriterTextProps {
 // Shows the AI reply as formatted text (bold, lists, links...) and reveals it smoothly.
 // The Markdown is parsed first and then revealed, so symbols like ** are never shown on screen.
 // Total time is 0.5s to 2.2s, depending on text length.
-export default function TypewriterText({ text, animate, caretColor, onProgress, onDone }: TypewriterTextProps) {
+// A streamed reply (streaming = true) is not animated here: the text itself grows as the pieces arrive.
+export default function TypewriterText({ text, animate, streaming = false, caretColor, onProgress, onDone }: TypewriterTextProps) {
   const reduceMotion = useReducedMotion();
   const shouldAnimate = animate && !reduceMotion;
 
@@ -60,10 +62,15 @@ export default function TypewriterText({ text, animate, caretColor, onProgress, 
     return () => cancelAnimationFrame(raf);
   }, [total, shouldAnimate, animate]);
 
-  const typing = shown < total;
-  const visible = useMemo(() => (typing ? sliceBlocks(blocks, shown) : blocks), [typing, blocks, shown]);
+  // streamed text: keep the chat scrolled down while the reply grows
+  useEffect(() => {
+    if (streaming) progressRef.current?.();
+  }, [text, streaming]);
 
-  const caret = typing ? (
+  const revealing = shown < total;
+  const visible = useMemo(() => (revealing ? sliceBlocks(blocks, shown) : blocks), [revealing, blocks, shown]);
+
+  const caret = revealing || streaming ? (
     <motion.span
       aria-hidden
       className="inline-block w-0.5 h-[1em] align-[-0.12em] ml-0.5 rounded-full"
