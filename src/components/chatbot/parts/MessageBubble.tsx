@@ -19,11 +19,12 @@ interface MessageBubbleProps {
   palette: ChatPalette;
   onProgress: () => void;
   onTypingDone: (id: string) => void;
-  onHandoffFinished: (id: string) => void;
+  onHandoffFinished?: (id: string) => void;
   onRetry: (msg: ChatMsg) => void;
+  renderExtra?: (msg: ChatMsg) => React.ReactNode; // extra content under the bubble (for example action cards)
 }
 
-export default function MessageBubble({ msg, palette, onProgress, onTypingDone, onHandoffFinished, onRetry }: MessageBubbleProps) {
+export default function MessageBubble({ msg, palette, onProgress, onTypingDone, onHandoffFinished, onRetry, renderExtra }: MessageBubbleProps) {
   if (msg.role === 'user') {
     return (
       <motion.div
@@ -98,11 +99,13 @@ export default function MessageBubble({ msg, palette, onProgress, onTypingDone, 
         </div>
       </div>
 
+      {renderExtra?.(msg)}
+
       {msg.handoffLink && (
         <WhatsAppHandoff
           link={msg.handoffLink}
           autoOpen={!!msg.autoOpen}
-          onFinished={() => onHandoffFinished(msg.id)}
+          onFinished={() => onHandoffFinished?.(msg.id)}
           muted={palette.muted}
           borderColor={palette.botBubbleBorder}
         />

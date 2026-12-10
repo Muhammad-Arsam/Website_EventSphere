@@ -1,3 +1,5 @@
+import type { AssistantActionItem } from '@/types/assistant.types';
+
 export interface ChatMsg {
   id: string;
   role: 'user' | 'bot';
@@ -9,4 +11,5 @@ export interface ChatMsg {
   streaming?: boolean; // true while the reply is still arriving from the stream
   retryText?: string;
   autoOpen?: boolean;
+  actions?: AssistantActionItem[]; // organizer assistant: changes proposed by the AI, waiting for Confirm
 }

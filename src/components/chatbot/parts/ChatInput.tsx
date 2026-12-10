@@ -14,9 +14,22 @@ interface ChatInputProps {
   onSend: () => void;
   isPending: boolean;
   disabled?: boolean; // true while the previous messages are loading
+  placeholder?: string; // default: Ask about this event…
+  footerNote?: string; // small text under the input
+  maxLength?: number; // default: MAX_MESSAGE_LENGTH
 }
 
-export default function ChatInput({ palette, value, onChange, onSend, isPending, disabled = false }: ChatInputProps) {
+export default function ChatInput({
+  palette,
+  value,
+  onChange,
+  onSend,
+  isPending,
+  disabled = false,
+  placeholder = 'Ask about this event…',
+  footerNote = 'Powered by EventSphere AI · Answers may not always be accurate',
+  maxLength = MAX_MESSAGE_LENGTH,
+}: ChatInputProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // focus the input when the panel opens, and again when it becomes usable after loading the history
@@ -55,11 +68,11 @@ export default function ChatInput({ palette, value, onChange, onSend, isPending,
             <textarea
               ref={inputRef}
               value={value}
-              onChange={(e) => onChange(e.target.value.slice(0, MAX_MESSAGE_LENGTH))}
+              onChange={(e) => onChange(e.target.value.slice(0, maxLength))}
               onKeyDown={handleKeyDown}
               rows={1}
               disabled={disabled}
-              placeholder={disabled ? 'Loading previous messages…' : isPending ? 'Waiting for the reply…' : 'Ask about this event…'}
+              placeholder={disabled ? 'Loading previous messages…' : isPending ? 'Waiting for the reply…' : placeholder}
               aria-label="Type your question"
               className="max-h-28 flex-1 resize-none bg-transparent py-1.5 text-[14px] outline-none placeholder:opacity-50"
               style={{ color: palette.text }}
@@ -79,7 +92,7 @@ export default function ChatInput({ palette, value, onChange, onSend, isPending,
             </motion.button>
           </div>
           <p className="mt-2 text-center text-[10px]" style={{ color: palette.muted }}>
-            Powered by EventSphere AI · Answers may not always be accurate
+            {footerNote}
           </p>
         </div>
   );

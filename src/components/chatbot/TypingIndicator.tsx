@@ -24,14 +24,22 @@ export function BotAvatar({ palette, size = 28 }: { palette: ChatPalette; size?:
 
 const PHRASES = ['Checking the event details…', 'Looking that up for you…', 'Almost there…'];
 
-export default function TypingIndicator({ palette }: { palette: ChatPalette }) {
+interface TypingIndicatorProps {
+  palette: ChatPalette;
+  status?: string; // live progress text from the backend (replaces the rotating phrases)
+  phrases?: string[]; // rotating phrases (default: the event assistant phrases)
+}
+
+export default function TypingIndicator({ palette, status, phrases = PHRASES }: TypingIndicatorProps) {
   const reduceMotion = useReducedMotion();
   const [phraseIndex, setPhraseIndex] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => setPhraseIndex((i) => (i + 1) % PHRASES.length), 2400);
+    const timer = setInterval(() => setPhraseIndex((i) => (i + 1) % phrases.length), 2400);
     return () => clearInterval(timer);
-  }, []);
+  }, [phrases.length]);
+
+  const label = status || phrases[phraseIndex % phrases.length];
 
   return (
     <motion.div
@@ -74,7 +82,7 @@ export default function TypingIndicator({ palette }: { palette: ChatPalette }) {
 
         <AnimatePresence mode="wait">
           <motion.p
-            key={phraseIndex}
+            key={label}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
@@ -82,7 +90,7 @@ export default function TypingIndicator({ palette }: { palette: ChatPalette }) {
             className="text-xs"
             style={{ color: palette.muted }}
           >
-            {PHRASES[phraseIndex]}
+            {label}
           </motion.p>
         </AnimatePresence>
       </div>

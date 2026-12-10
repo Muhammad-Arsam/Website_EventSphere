@@ -21,8 +21,12 @@ interface ChatMessagesProps {
   onRetryHistory: () => void;
   onPick: (question: string) => void;
   onTypingDone: (id: string) => void;
-  onHandoffFinished: (id: string) => void;
+  onHandoffFinished?: (id: string) => void;
   onRetry: (msg: ChatMsg) => void;
+  welcome?: React.ReactNode; // own welcome screen (default: the event welcome screen)
+  renderMessageExtra?: (msg: ChatMsg) => React.ReactNode; // extra content under a bot bubble
+  typingStatus?: string; // live progress text shown in the loader
+  typingPhrases?: string[]; // rotating phrases of the loader
 }
 
 // The scrolling message area: decorative background, welcome screen, bubbles and the loader.
@@ -37,6 +41,10 @@ export default function ChatMessages({
   onTypingDone,
   onHandoffFinished,
   onRetry,
+  welcome,
+  renderMessageExtra,
+  typingStatus,
+  typingPhrases,
 }: ChatMessagesProps) {
   const reduceMotion = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -129,7 +137,7 @@ export default function ChatMessages({
         )}
 
         <AnimatePresence>
-          {showWelcome && <ChatWelcome key="welcome" palette={palette} eventTitle={eventTitle} onPick={onPick} />}
+          {showWelcome && (welcome ?? <ChatWelcome key="welcome" palette={palette} eventTitle={eventTitle} onPick={onPick} />)}
         </AnimatePresence>
 
         {messages.map((msg) => (
@@ -141,10 +149,11 @@ export default function ChatMessages({
             onTypingDone={onTypingDone}
             onHandoffFinished={onHandoffFinished}
             onRetry={onRetry}
+            renderExtra={renderMessageExtra}
           />
         ))}
 
-        <AnimatePresence>{isPending && <TypingIndicator key="typing" palette={palette} />}</AnimatePresence>
+        <AnimatePresence>{isPending && <TypingIndicator key="typing" palette={palette} status={typingStatus} phrases={typingPhrases} />}</AnimatePresence>
       </div>
     </div>
   );

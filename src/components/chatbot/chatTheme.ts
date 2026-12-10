@@ -54,6 +54,7 @@ export interface ChatPalette {
   primary: string;
   secondary: string;
   gradient: string; // primary -> secondary
+  headerGradient?: string; // optional own background for the chat header (default: gradient)
   onGradient: string; // readable text color on the gradient
   panelBg: string;
   panelBackground: string; // colorful layered background of the chat panel

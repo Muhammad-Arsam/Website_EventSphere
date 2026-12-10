@@ -1,3 +1,5 @@
+import { clearAllAssistantChats } from './assistantStorage';
+
 const TOKEN_KEY = 'token';
 const REFRESH_TOKEN_KEY = 'refreshToken';
 const ORG_ID_KEY = 'orgId';
@@ -61,5 +63,6 @@ export const removeToken = (): void => {
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(ORG_ID_KEY);
     localStorage.removeItem(ROLE_KEY);
+    clearAllAssistantChats(); // the assistant chats belong to the signed-in organizer
   }
 };

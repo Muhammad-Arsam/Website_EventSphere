@@ -115,4 +115,42 @@ API.interceptors.response.use(
   }
 );
 
+// --- REFRESH FOR CODE THAT CANNOT USE AXIOS ---
+// The assistant reads a stream with fetch, so the interceptor above cannot refresh its token.
+// This does the same refresh (same refresh endpoint, same "only one refresh at a time" flag and queue).
+// Returns the new access token, or null when the session is over (the user is sent to /signin).
+export const refreshAccessToken = async (): Promise<string | null> => {
+  if (isRefreshing) {
+    return new Promise<string | null>((resolve, reject) => {
+      failedQueue.push({ resolve, reject });
+    }).catch(() => null);
+  }
+
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    removeToken();
+    if (typeof window !== 'undefined') window.location.href = '/signin';
+    return null;
+  }
+
+  isRefreshing = true;
+  try {
+    const { data } = await axios.post(
+      `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/refresh`,
+      { refreshToken }
+    );
+    setToken(data.accessToken);
+    setRefreshToken(data.refreshToken);
+    processQueue(null, data.accessToken);
+    return data.accessToken as string;
+  } catch (err) {
+    processQueue(err, null);
+    removeToken();
+    if (typeof window !== 'undefined') window.location.href = '/signin';
+    return null;
+  } finally {
+    isRefreshing = false;
+  }
+};
+
 export default API;

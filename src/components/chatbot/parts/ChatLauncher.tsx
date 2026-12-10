@@ -11,15 +11,26 @@ interface ChatLauncherProps {
   open: boolean;
   onOpen: () => void;
   onToggle: () => void;
+  hint?: string; // text of the small bubble next to the button
+  showHint?: boolean; // false = never show the bubble
+  positionClassName?: string; // where the button sits on the screen
 }
 
-export default function ChatLauncher({ palette, open, onOpen, onToggle }: ChatLauncherProps) {
+export default function ChatLauncher({
+  palette,
+  open,
+  onOpen,
+  onToggle,
+  hint = 'Have a question? Ask me!',
+  showHint: hintAllowed = true,
+  positionClassName = 'bottom-24 right-4 sm:bottom-6 sm:right-6',
+}: ChatLauncherProps) {
   const reduceMotion = useReducedMotion();
   const [showHint, setShowHint] = useState(false);
 
   // hint bubble next to the button: appears after 3.5s, disappears after 12s or when the chat opens
   useEffect(() => {
-    if (open) return;
+    if (open || !hintAllowed) return;
     const show = setTimeout(() => setShowHint(true), 3500);
     const hide = setTimeout(() => setShowHint(false), 12000);
     return () => {
@@ -27,10 +38,10 @@ export default function ChatLauncher({ palette, open, onOpen, onToggle }: ChatLa
       clearTimeout(hide);
       setShowHint(false); // reset when the chat opens (or the widget goes away)
     };
-  }, [open]);
+  }, [open, hintAllowed]);
 
   return (
-      <div className="fixed bottom-24 right-4 z-9000 flex items-center gap-3 sm:bottom-6 sm:right-6">
+      <div className={`fixed z-9000 flex items-center gap-3 ${positionClassName}`}>
         <AnimatePresence>
           {showHint && !open && (
             <motion.button
@@ -45,7 +56,7 @@ export default function ChatLauncher({ palette, open, onOpen, onToggle }: ChatLa
               style={{ background: palette.panelBg, borderColor: palette.panelBorder, color: palette.text }}
             >
               <Sparkles className="h-4 w-4" style={{ color: palette.primary }} />
-              Have a question? Ask me!
+              {hint}
             </motion.button>
           )}
         </AnimatePresence>

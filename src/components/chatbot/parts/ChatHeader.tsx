@@ -10,17 +10,18 @@ interface ChatHeaderProps {
   palette: ChatPalette;
   eventTitle: string;
   eventImageUrl?: string;
+  subtitle?: string; // line under the title (default: AI Event Assistant · Online)
   showNewChat: boolean; // the "New chat" button is shown only when there are messages
   onNewChat: () => void;
   onClose: () => void;
 }
 
-export default function ChatHeader({ palette, eventTitle, eventImageUrl, showNewChat, onNewChat, onClose }: ChatHeaderProps) {
+export default function ChatHeader({ palette, eventTitle, eventImageUrl, subtitle, showNewChat, onNewChat, onClose }: ChatHeaderProps) {
   const reduceMotion = useReducedMotion();
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-        <div className="relative shrink-0 overflow-hidden px-5 pb-4 pt-5" style={{ background: palette.gradient, color: palette.onGradient }}>
+        <div className="relative shrink-0 overflow-hidden px-5 pb-4 pt-5" style={{ background: palette.headerGradient ?? palette.gradient, color: palette.onGradient }}>
           <motion.div
             aria-hidden
             className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/20 blur-2xl"
@@ -58,7 +59,7 @@ export default function ChatHeader({ palette, eventTitle, eventImageUrl, showNew
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-bold leading-tight">{eventTitle}</p>
               <p className="mt-0.5 flex items-center gap-1.5 text-xs opacity-85">
-                <Sparkles className="h-3 w-3" /> AI Event Assistant · Online
+                <Sparkles className="h-3 w-3" /> {subtitle ?? 'AI Event Assistant · Online'}
               </p>
             </div>
 
