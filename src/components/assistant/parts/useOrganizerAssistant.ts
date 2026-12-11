@@ -6,6 +6,7 @@ import { assistantService } from '@/api/assistantService';
 import { AssistantActionItem, AssistantHistoryItem } from '@/types/assistant.types';
 import { describeActionForHistory, getActionResultLink } from '@/utils/assistantActions';
 import { loadAssistantChat, saveAssistantChat } from '@/utils/assistantStorage';
+import { notifyDataChanged } from '@/utils/dataSync';
 
 import { ChatMsg } from '../../chatbot/parts/types';
 import {
@@ -235,6 +236,8 @@ export function useOrganizerAssistant({ scope }: UseOrganizerAssistantOptions) {
       try {
         const result = await assistantService.executeAction(action);
         updateAction(messageId, actionId, { status: 'done', resultLink: getActionResultLink(action, result) });
+        // open pages (events list, event details, ticket tiers...) reload their data by themselves
+        notifyDataChanged({ tool: action.tool, method: action.method, path: action.path });
       } catch (err) {
         updateAction(messageId, actionId, {
           status: 'failed',

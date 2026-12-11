@@ -2,8 +2,9 @@ import { CalendarPlus, Lightbulb, ListChecks } from 'lucide-react';
 
 export const ASSISTANT_MAX_MESSAGE_LENGTH = 1000;
 
-// How many earlier messages are sent to the AI with every question (keeps the request small).
-export const ASSISTANT_MAX_HISTORY_MESSAGES = 20;
+// How many earlier messages are sent to the AI with every question.
+// The backend accepts 0 to 10 ("history: size must be between 0 and 10"), so never more than 10.
+export const ASSISTANT_MAX_HISTORY_MESSAGES = 10;
 
 export const ASSISTANT_TITLE = 'EventSphere Assistant';
 export const ASSISTANT_SUBTITLE = 'AI assistant for organizers';

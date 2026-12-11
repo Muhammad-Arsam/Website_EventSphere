@@ -1,3 +1,5 @@
+// Organizer AI assistant: POST /api/organizer/assistant/chat/stream
+
 export interface AssistantHistoryItem {
   role: 'user' | 'assistant';
   content: string;

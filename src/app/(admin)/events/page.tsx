@@ -8,6 +8,7 @@ import { organizationService } from '@/api/organizationService';
 import { EventResponse } from '@/types/event.types';
 import { Plus, CalendarDays, AlertCircle } from 'lucide-react';
 import { getOrgId, setOrgId } from '@/utils/token'; 
+import { useOnDataChanged } from '@/utils/dataSync';
 
 export default function EventsOversightPage() {
   const [events, setEvents] = useState<EventResponse[]>([]);
@@ -52,6 +53,17 @@ export default function EventsOversightPage() {
 
     fetchEventsFlow();
   }, []);
+
+  // The assistant (or something else) changed data: load the events again, quietly (no spinner)
+  useOnDataChanged(async () => {
+    const orgId = getOrgId();
+    if (!orgId) return;
+    try {
+      setEvents(await eventService.getOrgEvents(orgId));
+    } catch {
+      // keep the list that is already shown
+    }
+  });
 
   // --- SORTING LOGIC ADDED HERE ---
   // Create a sorted copy of the events array in ascending order (closest dates first)

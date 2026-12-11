@@ -71,8 +71,17 @@ export const readResponseError = async (response: Response, fallback: string): P
     const raw = (await response.text()).trim();
     if (!raw) return fallback;
     try {
-      const body = JSON.parse(raw) as { detail?: unknown; message?: unknown };
-      if (typeof body.detail === 'string' && body.detail) return body.detail;
+      const body = JSON.parse(raw) as { detail?: unknown; message?: unknown; invalidFields?: unknown };
+      if (typeof body.detail === 'string' && body.detail) {
+        // validation errors list the fields that are wrong, for example { history: "size must be between 0 and 10" }
+        const fields =
+          body.invalidFields && typeof body.invalidFields === 'object'
+            ? Object.entries(body.invalidFields as Record<string, unknown>)
+                .filter(([, reason]) => typeof reason === 'string')
+                .map(([field, reason]) => `${field}: ${reason}`)
+            : [];
+        return fields.length > 0 ? `${body.detail} (${fields.join('; ')})` : body.detail;
+      }
       if (typeof body.message === 'string' && body.message) return body.message;
       return fallback;
     } catch {

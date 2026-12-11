@@ -3,7 +3,7 @@ import axios from 'axios';
 import API, { refreshAccessToken } from './api.config';
 import { ChatStreamInterruptedError, ChatTimeoutError } from './publicService';
 import { AssistantAction, AssistantChatRequest, AssistantStreamResult } from '@/types/assistant.types';
-import { getActionBlockReason } from '@/utils/assistantActions';
+import { buildFormData, getActionBlockReason, getBodyKind } from '@/utils/assistantActions';
 import { readResponseError, readSseStream } from '@/utils/sseStream';
 import { getToken } from '@/utils/token';
 
@@ -171,10 +171,13 @@ export const assistantService = {
     if (blockReason) throw new Error(blockReason);
 
     try {
+      // form actions (for example updating an event) are sent as form data, like the Edit Event form does
+      const isForm = getBodyKind(action) === 'form';
       const response = await API.request({
         method: action.method.toUpperCase(),
         url: action.path,
-        data: action.body ?? undefined,
+        data: isForm ? buildFormData(action.body) : (action.body ?? undefined),
+        headers: isForm ? { 'Content-Type': 'multipart/form-data' } : undefined,
       });
       return response.data;
     } catch (error) {

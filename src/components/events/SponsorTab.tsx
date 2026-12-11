@@ -9,6 +9,7 @@ import AddSponsorModal from '@/components/sponsor/AddSponsorModal';
 import DeleteSponsorModal from '@/components/sponsor/DeleteSponsorModal';
 import Alert from '@/components/ui/alert/Alert';
 import Button from '@/components/ui/button/Button';
+import { useOnDataChanged } from '@/utils/dataSync';
 
 interface SponsorTabProps {
   eventId: string;
@@ -44,6 +45,15 @@ export default function SponsorTab({ eventId }: SponsorTabProps) {
   useEffect(() => {
     fetchSponsors();
   }, [fetchSponsors]);
+
+  // changed by the assistant: reload the sponsors quietly
+  useOnDataChanged(async () => {
+    try {
+      setSponsors(await sponsorService.getSponsors(eventId));
+    } catch {
+      // keep the list that is shown
+    }
+  });
 
   const handleDeleteRequest = (sponsor: Sponsor) => {
     setDeletingSponsor(sponsor);

@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { eventService } from '@/api/eventService';
+import { usePublishedEventsSync } from '@/hooks/usePublishedEventsSync';
 import { analyticsService } from '@/api/analyticsService';
 import { getOrgId } from '@/utils/token';
 import type { EventResponse } from '@/types/event.types';
@@ -50,6 +51,9 @@ export function useDemandForecast() {
     loadEvents();
     return () => { cancelled = true; };
   }, []);
+
+  // 1b) The assistant (or something else) changed data: refresh the event list quietly
+  usePublishedEventsSync({ setEvents, setSelectedEventId, sort: sortEventsForForecast });
 
   // 2) Load the forecast whenever the selected event changes (or Refresh is pressed).
   //    "cancelled" makes sure an old, slow response can never overwrite a newer one.

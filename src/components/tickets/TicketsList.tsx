@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronDown, Loader2, Ticket, Mail, Tag, Phone, CheckCircle, Clock, CreditCard, IdCard } from 'lucide-react';
 import { eventService } from '@/api/eventService';
+import { usePublishedEventsSync } from '@/hooks/usePublishedEventsSync';
 import { EventResponse, AttendeeTicket } from '@/types/event.types';
 
 export default function TicketsList() {
@@ -40,6 +41,9 @@ export default function TicketsList() {
 
     fetchEvents();
   }, []);
+
+  // The assistant (or something else) changed data: refresh the event list quietly
+  usePublishedEventsSync({ setEvents, setSelectedEventId });
 
   // Fetch tickets when selected event changes
   useEffect(() => {

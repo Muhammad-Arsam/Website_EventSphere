@@ -17,6 +17,7 @@ import {
     XCircle,
 } from 'lucide-react';
 import { eventService, ScanTicketError } from '@/api/eventService';
+import { usePublishedEventsSync } from '@/hooks/usePublishedEventsSync';
 import { analyticsService } from '@/api/analyticsService';
 import { getOrgId } from '@/utils/token';
 import { EventResponse, ScanTicketResponse } from '@/types/event.types';
@@ -116,6 +117,9 @@ export default function CheckInScanner() {
 
         fetchEvents();
     }, []);
+
+    // The assistant (or something else) changed data: refresh the event list quietly
+    usePublishedEventsSync({ setEvents, setSelectedEventId });
 
     // ---------------------------------------------------------------------------
     // Check-in counters

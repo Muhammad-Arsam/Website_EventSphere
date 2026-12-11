@@ -5,6 +5,7 @@ import {
     ShoppingBag, ChevronDown, CalendarDays,
 } from 'lucide-react';
 import { eventService } from '@/api/eventService';
+import { usePublishedEventsSync } from '@/hooks/usePublishedEventsSync';
 import { EventResponse } from '@/types/event.types';
 import EventOrdersTable from '@/components/orders/EventOrdersTable';
 
@@ -38,6 +39,9 @@ export default function OrdersPageClient() {
 
         fetchEvents();
     }, []);
+
+    // The assistant (or something else) changed data: refresh the event list quietly
+    usePublishedEventsSync({ setEvents, setSelectedEventId });
 
     const selectedEvent = events.find(e => e.id === selectedEventId);
 

@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { eventService } from '@/api/eventService';
+import { usePublishedEventsSync } from '@/hooks/usePublishedEventsSync';
 import { analyticsService } from '@/api/analyticsService';
 import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { getOrgId } from '@/utils/token';
@@ -52,6 +53,9 @@ export function useEventDashboard() {
     loadEvents();
     return () => { cancelled = true; };
   }, []);
+
+  // 1b) The assistant (or something else) changed data: refresh the event list quietly
+  usePublishedEventsSync({ setEvents, setSelectedEventId, sort: sortEventsByRelevance });
 
   // 2) Data of the selected event
   const analytics = useAsyncResource(selectedEventId, loadAnalytics, reloadToken);

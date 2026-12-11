@@ -9,6 +9,7 @@ import DiscountCodeModal from '@/components/discount/DiscountCodeModal';
 import DeleteDiscountModal from '@/components/discount/DeleteDiscountModal';
 import Alert from '@/components/ui/alert/Alert';
 import Button from '@/components/ui/button/Button';
+import { useOnDataChanged } from '@/utils/dataSync';
 
 interface DiscountTabProps {
   eventId: string;
@@ -46,6 +47,15 @@ export default function DiscountTab({ eventId }: DiscountTabProps) {
   useEffect(() => {
     fetchDiscounts();
   }, [fetchDiscounts]);
+
+  // changed by the assistant: reload the codes quietly
+  useOnDataChanged(async () => {
+    try {
+      setDiscounts(await discountService.getDiscounts(eventId));
+    } catch {
+      // keep the list that is shown
+    }
+  });
 
   const handleEdit = (discount: DiscountCode) => {
     setEditingDiscount(discount);

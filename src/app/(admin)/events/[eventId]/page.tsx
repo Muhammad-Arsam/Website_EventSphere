@@ -37,6 +37,7 @@ import {
     Handshake,
 } from 'lucide-react';
 import Button from '@/components/ui/button/Button';
+import { useOnDataChanged } from '@/utils/dataSync';
 
 type TabType = 'overview' | 'agenda' | 'tickets' | 'discounts' | 'sponsors' | 'publishing';
 
@@ -115,6 +116,23 @@ export default function EventDetailsPage() {
             fetchTicketTiersList();
         }
     }, [activeTab, fetchSubEventsList, fetchTicketTiersList]);
+
+    // The assistant (or something else) changed data: reload the event and the open tab's list quietly,
+    // without loading spinners, so the organizer sees the change without refreshing the page.
+    useOnDataChanged(async () => {
+        if (!eventId) return;
+        try {
+            setEvent(await eventService.getOrgEventById(eventId));
+        } catch {
+            // keep what is shown
+        }
+        try {
+            if (activeTab === 'agenda') setSubEvents(await eventService.getAllSubEvents(eventId));
+            else if (activeTab === 'tickets') setTicketTiers(await ticketService.getAllTicketTiers(eventId));
+        } catch {
+            // keep what is shown
+        }
+    });
 
     const handleEditSubEvent = (subEvent: SubEvent) => {
         setEditingSubEvent(subEvent);

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronDown, Loader2, Send, Mail, Users, History, Plus } from 'lucide-react';
 import { eventService } from '@/api/eventService';
+import { usePublishedEventsSync } from '@/hooks/usePublishedEventsSync';
 import { emailService } from '@/api/emailService';
 import { EventResponse } from '@/types/event.types';
 import { BroadcastRecord } from '@/types/email.types';
@@ -66,6 +67,9 @@ export default function EmailBroadcast() {
         };
         fetchEvents();
     }, []);
+
+    // The assistant (or something else) changed data: refresh the event list quietly
+    usePublishedEventsSync({ setEvents, setSelectedEventId });
 
     // Fetch broadcast history when event changes
     useEffect(() => {
