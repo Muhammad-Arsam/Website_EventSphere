@@ -208,7 +208,7 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
 
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
 
             {toast && (
                 <div className="fixed top-6 right-6 z-99999 w-full max-w-sm drop-shadow-xl animate-in fade-in slide-in-from-top-4 duration-300">
@@ -217,20 +217,20 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
             )}
 
             {/* ── Section 1: Publish Status ── */}
-            <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="bg-gray-50/80 px-6 py-4 border-b border-gray-100 flex items-center gap-3">
+            <div className="rounded-3xl border border-gray-200/80 bg-white shadow-sm overflow-hidden dark:border-gray-800 dark:bg-white/3">
+                <div className="bg-brand-25 px-6 py-4 border-b border-gray-100 dark:bg-white/5 dark:border-gray-800 flex items-center gap-3">
                     <Globe className="w-5 h-5 text-brand-600" />
-                    <h3 className="font-bold text-gray-900">Event Status</h3>
+                    <h3 className="font-bold text-gray-900 dark:text-white">Event Status</h3>
                 </div>
                 <div className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                     <div className="flex items-start gap-4">
-                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${isPublished ? 'bg-green-50 text-green-600 border-green-100' : 'bg-amber-50 text-amber-500 border-amber-100'}`}>
+                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${isPublished ? 'bg-brand-50 text-brand-600 border-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/30' : 'bg-amber-50 text-amber-500 border-amber-100 dark:bg-amber-500/10 dark:border-amber-500/20'}`}>
                             {isPublished ? <Globe className="w-6 h-6" /> : <GlobeLock className="w-6 h-6" />}
                         </div>
                         <div>
                             <div className="flex items-center gap-2 mb-1">
-                                <span className={`w-2 h-2 rounded-full ${isPublished ? 'bg-green-500' : 'bg-amber-400'}`}></span>
-                                <span className="font-bold text-gray-900 text-lg">{isPublished ? 'Published' : 'Draft'}</span>
+                                <span className={`w-2 h-2 rounded-full ${isPublished ? 'bg-brand-500' : 'bg-amber-400'}`}></span>
+                                <span className="font-bold text-gray-900 text-lg dark:text-white">{isPublished ? 'Published' : 'Draft'}</span>
                             </div>
                             <p className="text-sm text-gray-500 max-w-md">
                                 {isPublished
@@ -242,7 +242,7 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                     <button
                         onClick={handlePublishToggle}
                         disabled={isPublishing}
-                        className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm transition-all duration-200 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed ${isPublished ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100' : 'bg-brand-600 text-white hover:bg-brand-700 shadow-md shadow-brand-200'}`}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm transition-all duration-200 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed ${isPublished ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-400' : 'bg-linear-to-br from-brand-600 to-brand-500 text-white hover:from-brand-700 hover:to-brand-600 shadow-md shadow-brand-950/15 active:scale-[0.98]'}`}
                     >
                         {isPublishing ? <Loader2 className="w-4 h-4 animate-spin" /> : isPublished ? <GlobeLock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
                         {isPublishing ? 'Processing...' : isPublished ? 'Unpublish Event' : 'Publish Event'}
@@ -251,38 +251,48 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
             </div>
 
             {/* ── Section 2: Landing Page Configuration ── */}
-            <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="bg-gray-50/80 px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="rounded-3xl border border-gray-200/80 bg-white shadow-sm overflow-hidden dark:border-gray-800 dark:bg-white/3">
+                <div className="bg-brand-25 px-6 py-4 border-b border-gray-100 dark:bg-white/5 dark:border-gray-800 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <LayoutTemplate className="w-5 h-5 text-brand-600" />
-                        <h3 className="font-bold text-gray-900">Landing Page</h3>
+                        <h3 className="font-bold text-gray-900 dark:text-white">Landing Page</h3>
                     </div>
-                    <button onClick={fetchLandingPageSettings} disabled={isLandingPageLoading} className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all" title="Refresh">
+                    <button onClick={fetchLandingPageSettings} disabled={isLandingPageLoading} className="p-2 rounded-xl text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-all dark:hover:bg-brand-500/15" title="Refresh" aria-label="Refresh landing page settings">
                         <RefreshCw className={`w-4 h-4 ${isLandingPageLoading ? 'animate-spin' : ''}`} />
                     </button>
                 </div>
 
                 {isLandingPageLoading ? (
-                    <div className="flex items-center justify-center min-h-[200px]">
-                        <Loader2 className="w-8 h-8 animate-spin text-brand-500" />
+                    <div className="p-6 space-y-8" aria-busy="true" aria-label="Loading landing page settings">
+                        <div className="h-14 animate-pulse rounded-2xl bg-gray-100 dark:bg-white/5" />
+                        <div className="space-y-3">
+                            <div className="h-4 w-32 animate-pulse rounded-lg bg-gray-200/80 dark:bg-white/10" />
+                            <div className="h-12 animate-pulse rounded-2xl bg-gray-100 dark:bg-white/5" />
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            {[1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-gray-100 dark:bg-white/5" />)}
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                            {[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-gray-100 dark:bg-white/5" />)}
+                        </div>
                     </div>
                 ) : (
                     <div className="p-6 space-y-10">
 
                         {!landingPage && (
-                            <div className="flex items-start gap-3 p-4 bg-blue-50 border border-blue-100 rounded-2xl text-sm text-blue-700">
+                            <div className="flex items-start gap-3 p-4 bg-brand-25 border border-brand-100 rounded-2xl text-sm text-brand-800 dark:bg-brand-500/10 dark:border-brand-500/30 dark:text-brand-200">
                                 <Info className="w-5 h-5 shrink-0 mt-0.5" />
                                 <p>No landing page configured yet. Fill in the details below and save to create your public event page.</p>
                             </div>
                         )}
 
                         {landingPage && landingPageUrl && (
-                            <div className="flex items-center justify-between gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-200">
+                            <div className="flex items-center justify-between gap-4 p-4 bg-brand-25 rounded-2xl border border-brand-100 dark:bg-white/5 dark:border-gray-800">
                                 <div className="flex items-center gap-3 min-w-0">
                                     <Link2 className="w-5 h-5 text-brand-500 shrink-0" />
-                                    <span className="text-sm font-medium text-gray-700 truncate">{landingPageUrl}</span>
+                                    <span className="text-sm font-medium text-gray-700 truncate dark:text-gray-200">{landingPageUrl}</span>
                                 </div>
-                                <a href={landingPageUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-gray-700 hover:border-brand-300 hover:text-brand-600 transition-all shrink-0 shadow-sm">
+                                <a href={landingPageUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-gray-700 hover:border-brand-300 hover:text-brand-600 transition-all shrink-0 shadow-sm dark:bg-gray-900 dark:border-gray-700 dark:text-gray-200">
                                     <ExternalLink className="w-4 h-4" />
                                     Preview
                                 </a>
@@ -291,10 +301,10 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
                         {/* ── Slug ── */}
                         <div className="space-y-2">
-                            <label className="block text-sm font-semibold text-gray-700">Event Slug <span className="text-red-500">*</span></label>
+                            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">Event Slug <span className="text-red-500">*</span></label>
                             <p className="text-xs text-gray-400">Use lowercase letters, numbers, and hyphens only.</p>
-                            <div className="flex items-center rounded-2xl border border-gray-200 overflow-hidden focus-within:ring-2 focus-within:ring-brand-500 focus-within:border-transparent transition-all">
-                                <span className="px-4 py-3 bg-gray-50 text-gray-400 text-sm border-r border-gray-200 whitespace-nowrap font-medium">
+                            <div className="flex items-center rounded-2xl border border-gray-200 overflow-hidden focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/15 transition-all dark:border-gray-700">
+                                <span className="px-4 py-3 bg-brand-25 text-gray-500 text-sm border-r border-gray-200 whitespace-nowrap font-medium dark:bg-white/5 dark:border-gray-700">
                                     eventsphere.vercel.app/explore/
                                 </span>
                                 <input
@@ -302,41 +312,41 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                                     value={slug}
                                     onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
                                     placeholder="my-awesome-event"
-                                    className="flex-1 px-4 py-3 text-sm text-gray-900 bg-white outline-none placeholder:text-gray-400"
+                                    className="flex-1 px-4 py-3 text-sm text-gray-900 bg-white outline-none placeholder:text-gray-400 dark:bg-gray-900 dark:text-white"
                                 />
                             </div>
                         </div>
 
                         {/* ── Organizer Info ── */}
                         <div className="space-y-4">
-                            <label className="block text-sm font-semibold text-gray-700">Organizer Info</label>
+                            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">Organizer Info</label>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-medium text-gray-500">Display Name <span className="text-red-500">*</span></label>
-                                    <input type="text" value={organizerName} onChange={(e) => setOrganizerName(e.target.value)} placeholder="e.g. KIET Events Team" className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all placeholder:text-gray-400" />
+                                    <input type="text" value={organizerName} onChange={(e) => setOrganizerName(e.target.value)} placeholder="e.g. KIET Events Team" className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-white text-sm text-gray-900 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/15 transition-all placeholder:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-medium text-gray-500 flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Email</label>
-                                    <input type="email" value={organizerEmail} onChange={(e) => setOrganizerEmail(e.target.value)} placeholder="contact@kiet.edu.pk" className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all placeholder:text-gray-400" />
+                                    <input type="email" value={organizerEmail} onChange={(e) => setOrganizerEmail(e.target.value)} placeholder="contact@kiet.edu.pk" className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-white text-sm text-gray-900 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/15 transition-all placeholder:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
                                 </div>
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-medium text-gray-500 flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" /> Phone</label>
-                                    <input type="tel" value={organizerPhone} onChange={(e) => setOrganizerPhone(e.target.value)} placeholder="+92 300 1234567" className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all placeholder:text-gray-400" />
+                                    <input type="tel" value={organizerPhone} onChange={(e) => setOrganizerPhone(e.target.value)} placeholder="+92 300 1234567" className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-white text-sm text-gray-900 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/15 transition-all placeholder:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
                                 </div>
                             </div>
                         </div>
 
                         {/* ── Template Selector ── */}
                         <div className="space-y-3">
-                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2">
-                                <LayoutTemplate className="w-4 h-4 text-gray-400" /> Page Template
+                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2 dark:text-gray-200">
+                                <LayoutTemplate className="w-4 h-4 text-brand-500" /> Page Template
                             </label>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 {TEMPLATE_OPTIONS.map((opt) => (
                                     <button key={opt.value} type="button" onClick={() => setTemplateName(opt.value)}
-                                        className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 ${templateName === opt.value ? 'border-brand-500 bg-brand-50/50' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
+                                        className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 ${templateName === opt.value ? 'border-brand-500 bg-brand-50 shadow-sm shadow-brand-950/5 dark:bg-brand-500/10' : 'border-gray-200 hover:border-brand-200 bg-white dark:border-gray-700 dark:bg-gray-900'}`}>
                                         <div className="flex items-center justify-between mb-2">
-                                            <span className={`font-bold text-sm ${templateName === opt.value ? 'text-brand-700' : 'text-gray-800'}`}>{opt.label}</span>
+                                            <span className={`font-bold text-sm ${templateName === opt.value ? 'text-brand-700 dark:text-brand-300' : 'text-gray-800 dark:text-gray-200'}`}>{opt.label}</span>
                                             {templateName === opt.value && <CheckCircle2 className="w-4 h-4 text-brand-600" />}
                                         </div>
                                         <p className="text-xs text-gray-500 leading-relaxed">{opt.description}</p>
@@ -347,14 +357,14 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
                         {/* ── Font Selector ── */}
                         <div className="space-y-3">
-                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2">
-                                <Type className="w-4 h-4 text-gray-400" /> Font Style
+                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2 dark:text-gray-200">
+                                <Type className="w-4 h-4 text-brand-500" /> Font Style
                             </label>
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                                 {FONT_OPTIONS.map((opt) => (
                                     <button key={opt.value} type="button" onClick={() => setFontStyle(opt.value)}
-                                        className={`p-3 rounded-2xl border-2 text-left transition-all duration-200 ${fontStyle === opt.value ? 'border-brand-500 bg-brand-50/50' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
-                                        <span className={`block font-bold text-sm mb-0.5 ${fontStyle === opt.value ? 'text-brand-700' : 'text-gray-800'}`}>{opt.label}</span>
+                                        className={`p-3 rounded-2xl border-2 text-left transition-all duration-200 ${fontStyle === opt.value ? 'border-brand-500 bg-brand-50 shadow-sm shadow-brand-950/5 dark:bg-brand-500/10' : 'border-gray-200 hover:border-brand-200 bg-white dark:border-gray-700 dark:bg-gray-900'}`}>
+                                        <span className={`block font-bold text-sm mb-0.5 ${fontStyle === opt.value ? 'text-brand-700 dark:text-brand-300' : 'text-gray-800 dark:text-gray-200'}`}>{opt.label}</span>
                                         <span className="text-xs text-gray-400">{opt.preview}</span>
                                     </button>
                                 ))}
@@ -363,8 +373,8 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
                         {/* ── Colors ── */}
                         <div className="space-y-3">
-                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2">
-                                <Palette className="w-4 h-4 text-gray-400" /> Brand Colors
+                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2 dark:text-gray-200">
+                                <Palette className="w-4 h-4 text-brand-500" /> Brand Colors
                             </label>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 {[
@@ -372,13 +382,13 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                                     { label: 'Secondary Color', value: secondaryColor, onChange: setSecondaryColor },
                                     { label: 'Background Color', value: backgroundColor, onChange: setBackgroundColor },
                                 ].map((c) => (
-                                    <div key={c.label} className="flex items-center gap-4 p-4 rounded-2xl border border-gray-200 bg-gray-50/50">
+                                    <div key={c.label} className="flex items-center gap-4 p-4 rounded-2xl border border-gray-200 bg-brand-25/60 dark:border-gray-700 dark:bg-white/5">
                                         <div className="relative shrink-0">
                                             <div className="w-12 h-12 rounded-xl border-2 border-white shadow-md cursor-pointer" style={{ backgroundColor: c.value }} />
                                             <input type="color" value={c.value} onChange={(e) => c.onChange(e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer rounded-xl" />
                                         </div>
                                         <div>
-                                            <p className="text-sm font-semibold text-gray-700">{c.label}</p>
+                                            <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">{c.label}</p>
                                             <p className="text-xs text-gray-400 font-mono mt-0.5">{c.value.toUpperCase()}</p>
                                         </div>
                                     </div>
@@ -389,8 +399,8 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
                         {/* ── Tabs Configuration ── */}
                         <div className="space-y-3">
-                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2">
-                                <PanelsTopLeft className="w-4 h-4 text-gray-400" /> Page Tabs
+                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2 dark:text-gray-200">
+                                <PanelsTopLeft className="w-4 h-4 text-brand-500" /> Page Tabs
                             </label>
                             <p className="text-xs text-gray-400">Select which tabs appear on your public landing page. Overview is always shown.</p>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -404,15 +414,15 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                                             onClick={() => handleTabToggle(tab.value)}
                                             disabled={isLocked}
                                             className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 ${isEnabled
-                                                ? 'border-brand-500 bg-brand-50/50'
-                                                : 'border-gray-200 bg-white'
+                                                ? 'border-brand-500 bg-brand-50 shadow-sm shadow-brand-950/5 dark:bg-brand-500/10'
+                                                : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'
                                                 } ${isLocked
                                                     ? 'opacity-70 cursor-not-allowed'
-                                                    : 'hover:border-gray-300 cursor-pointer'
+                                                    : 'hover:border-brand-200 cursor-pointer'
                                                 }`}
                                         >
                                             <div className="flex items-center justify-between mb-1">
-                                                <span className={`font-bold text-sm ${isEnabled ? 'text-brand-700' : 'text-gray-800'}`}>
+                                                <span className={`font-bold text-sm ${isEnabled ? 'text-brand-700 dark:text-brand-300' : 'text-gray-800 dark:text-gray-200'}`}>
                                                     {tab.label}
                                                 </span>
                                                 {isEnabled && <CheckCircle2 className="w-4 h-4 text-brand-600" />}
@@ -427,8 +437,8 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
                         {/* ── AI Chatbot ── */}
                         <div className="space-y-3">
-                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2">
-                                <Bot className="w-4 h-4 text-gray-400" /> AI Chatbot
+                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2 dark:text-gray-200">
+                                <Bot className="w-4 h-4 text-brand-500" /> AI Chatbot
                             </label>
                             <p className="text-xs text-gray-400">Show a floating chat assistant on your landing page. Attendees can ask questions about your event.</p>
                             <button
@@ -436,14 +446,14 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                                 role="switch"
                                 aria-checked={chatbotEnabled}
                                 onClick={() => setChatbotEnabled(prev => !prev)}
-                                className={`w-full flex items-center justify-between gap-4 p-4 rounded-2xl border-2 text-left transition-all duration-200 ${chatbotEnabled ? 'border-brand-500 bg-brand-50/50' : 'border-gray-200 bg-white hover:border-gray-300'}`}
+                                className={`w-full flex items-center justify-between gap-4 p-4 rounded-2xl border-2 text-left transition-all duration-200 ${chatbotEnabled ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-gray-200 bg-white hover:border-brand-200 dark:border-gray-700 dark:bg-gray-900'}`}
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${chatbotEnabled ? 'bg-brand-100 text-brand-600 border-brand-200' : 'bg-gray-50 text-gray-400 border-gray-200'}`}>
+                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${chatbotEnabled ? 'bg-brand-100 text-brand-600 border-brand-200 dark:bg-brand-500/20 dark:text-brand-300 dark:border-brand-500/30' : 'bg-gray-50 text-gray-400 border-gray-200 dark:bg-white/5 dark:border-gray-700'}`}>
                                         <Bot className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <span className={`block font-bold text-sm ${chatbotEnabled ? 'text-brand-700' : 'text-gray-800'}`}>
+                                        <span className={`block font-bold text-sm ${chatbotEnabled ? 'text-brand-700 dark:text-brand-300' : 'text-gray-800 dark:text-gray-200'}`}>
                                             Event Assistant Chatbot
                                         </span>
                                         <span className="block text-xs text-gray-500">
@@ -461,20 +471,20 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
                         {/* ── Social Links ── */}
                         <div className="space-y-3">
-                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2">
-                                <Globe2 className="w-4 h-4 text-gray-400" /> Social Links
+                            <label className="flex text-sm font-semibold text-gray-700 items-center gap-2 dark:text-gray-200">
+                                <Globe2 className="w-4 h-4 text-brand-500" /> Social Links
                             </label>
                             <p className="text-xs text-gray-400">These appear on the Social tab of your landing page.</p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {SOCIAL_FIELDS.map((field) => (
-                                    <div key={field.key} className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50/50 focus-within:ring-2 focus-within:ring-brand-500 focus-within:border-transparent transition-all">
+                                    <div key={field.key} className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-gray-200 bg-brand-25/60 focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/15 transition-all dark:border-gray-700 dark:bg-white/5">
                                         <span className="text-gray-400 shrink-0">{field.icon}</span>
                                         <input
                                             type="url"
                                             value={socialLinks[field.key] || ''}
                                             onChange={(e) => handleSocialLinkChange(field.key, e.target.value)}
                                             placeholder={field.placeholder}
-                                            className="flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400"
+                                            className="flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400 dark:text-white"
                                         />
                                     </div>
                                 ))}
@@ -484,7 +494,7 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                         {/* Save Button */}
                         <div className="flex justify-end pt-2">
                             <button onClick={handleSaveConfig} disabled={isSavingConfig}
-                                className="flex items-center gap-2 px-6 py-3 bg-brand-600 text-white rounded-2xl font-semibold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-200 disabled:opacity-60 disabled:cursor-not-allowed">
+                                className="flex items-center gap-2 px-6 py-3 bg-linear-to-br from-brand-600 to-brand-500 text-white rounded-2xl font-semibold text-sm hover:from-brand-700 hover:to-brand-600 transition-all shadow-md shadow-brand-950/15 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed">
                                 {isSavingConfig
                                     ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
                                     : <><CheckCircle2 className="w-4 h-4" /> Save Configuration</>

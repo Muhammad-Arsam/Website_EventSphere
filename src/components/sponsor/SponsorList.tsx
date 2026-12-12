@@ -11,7 +11,7 @@ interface SponsorListProps {
 
 export default function SponsorList({ sponsors, onDelete }: SponsorListProps) {
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {sponsors.map((sponsor) => (
         <SponsorCard
           key={sponsor.id}

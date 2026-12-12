@@ -17,7 +17,7 @@ export default function DiscountCodeList({
   eventId, discounts, onEdit, onDelete, onRefresh, showAlert,
 }: DiscountCodeListProps) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {discounts.map((discount) => (
         <DiscountCodeCard
           key={discount.id}

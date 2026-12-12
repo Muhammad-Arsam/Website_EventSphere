@@ -47,81 +47,82 @@ export default function DiscountCodeCard({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 sm:p-5 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+    <div className="group relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-gray-200/80 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg hover:shadow-brand-950/10 sm:flex-row sm:items-center sm:p-5 dark:border-gray-800 dark:bg-white/3 dark:hover:border-brand-500/30">
+      <div className={`absolute left-0 top-0 h-full w-1.5 bg-linear-to-b ${isExpired ? 'from-gray-300 to-gray-200' : isActive ? 'from-brand-500 to-brand-300' : 'from-amber-400 to-amber-300'}`} />
 
       {/* Left Side: Icon & Info */}
-      <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0">
+      <div className="flex min-w-0 flex-1 items-start gap-4 pl-2 sm:items-center">
 
         {/* Icon */}
-        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0 border border-violet-100 mt-1 sm:mt-0">
-          <Tag className="w-4 h-4 sm:w-5 sm:h-5" />
+        <div className={`mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 sm:mt-0 sm:h-12 sm:w-12 ${isExpired ? 'bg-gray-100 text-gray-400 ring-gray-200 dark:bg-white/5 dark:ring-white/10' : 'bg-brand-50 text-brand-600 ring-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30'}`}>
+          <Tag className="h-5 w-5" />
         </div>
 
         {/* Main info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="font-bold text-gray-900 text-sm sm:text-base tracking-wider font-mono truncate">
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <span className="truncate rounded-lg border border-dashed border-brand-300 bg-brand-25 px-2.5 py-0.5 font-mono text-sm font-bold tracking-widest text-gray-900 sm:text-base dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-white">
               {discount.code}
             </span>
             {/* Status badge */}
-            <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${isExpired
-                ? 'bg-gray-100 text-gray-400'
+            <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1 sm:text-[11px] ${isExpired
+                ? 'bg-gray-100 text-gray-500 ring-gray-200 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10'
                 : isActive
-                  ? 'bg-green-50 text-green-700 border border-green-100'
-                  : 'bg-red-50 text-red-600 border border-red-100'
+                  ? 'bg-brand-50 text-brand-700 ring-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30'
+                  : 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20'
               }`}>
               {isExpired ? 'Expired' : isActive ? 'Active' : 'Inactive'}
             </span>
           </div>
 
           {/* Meta row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-gray-500 mt-1.5 sm:mt-0">
-            <span className="flex items-center gap-1 font-semibold text-violet-600">
-              <Hash className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
+            <span className="flex items-center gap-1 font-bold text-brand-700 dark:text-brand-300">
+              <Hash className="h-3.5 w-3.5" />
               {discount.discountValue}% off
             </span>
             <span className="flex items-center gap-1">
-              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              {discount.timesUsed} / {discount.maxUses}
+              <Users className="h-3.5 w-3.5" />
+              {discount.timesUsed} / {discount.maxUses} used
             </span>
-            <span className={`flex items-center gap-1 ${isExpired ? 'text-red-400' : ''}`}>
-              <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <span className={`flex items-center gap-1 ${isExpired ? 'text-red-500' : ''}`}>
+              <Calendar className="h-3.5 w-3.5" />
               Until {validUntilFormatted}
             </span>
           </div>
 
           {/* Usage progress bar */}
-          <div className="mt-2.5 flex items-center gap-2">
-            <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div className="mt-3 flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
               <div
-                className={`h-full rounded-full transition-all ${usagePercent >= 100 ? 'bg-red-400' : usagePercent >= 75 ? 'bg-amber-400' : 'bg-violet-500'
-                  }`}
+                className={`h-full rounded-full transition-all duration-700 ${usagePercent >= 100 ? 'bg-red-400' : usagePercent >= 75 ? 'bg-amber-400' : 'bg-brand-500'}`}
                 style={{ width: `${usagePercent}%` }}
               />
             </div>
-            <span className="text-[10px] sm:text-[11px] text-gray-400 font-medium shrink-0">{usagePercent}%</span>
+            <span className="shrink-0 text-[11px] font-semibold text-gray-500">{usagePercent}%</span>
           </div>
         </div>
       </div>
 
-      {/* Actions (Always visible on mobile, hover-only on desktop) */}
-      <div className="flex items-center justify-end gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity border-t sm:border-none pt-3 sm:pt-0 mt-1 sm:mt-0 border-gray-50">
+      {/* Actions (always visible on mobile, on hover for desktop) */}
+      <div className="mt-1 flex shrink-0 items-center justify-end gap-2 border-t border-gray-100 pt-3 transition-opacity sm:mt-0 sm:border-none sm:pt-0 lg:opacity-0 lg:group-hover:opacity-100 dark:border-gray-800">
 
         {/* Toggle */}
         <button
           onClick={handleToggle}
           disabled={isToggling || isExpired}
           title={isActive ? 'Deactivate' : 'Activate'}
-          className={`p-2 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isActive
-              ? 'text-green-600 hover:bg-green-50'
-              : 'text-gray-400 hover:bg-gray-50'
+          aria-label={isActive ? 'Deactivate code' : 'Activate code'}
+          className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 ${isActive
+              ? 'border-brand-200 bg-brand-50 text-brand-600 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300'
+              : 'border-gray-200 bg-white text-gray-400 dark:border-gray-700 dark:bg-gray-900'
             }`}
         >
           {isToggling
-            ? <Loader2 className="w-5 h-5 animate-spin" />
+            ? <Loader2 className="h-4 w-4 animate-spin" />
             : isActive
-              ? <ToggleRight className="w-6 h-6 sm:w-5 sm:h-5" />
-              : <ToggleLeft className="w-6 h-6 sm:w-5 sm:h-5" />
+              ? <ToggleRight className="h-5 w-5" />
+              : <ToggleLeft className="h-5 w-5" />
           }
         </button>
 
@@ -129,18 +130,20 @@ export default function DiscountCodeCard({
         <button
           onClick={() => onEdit(discount)}
           title="Edit"
-          className="p-2 rounded-xl text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+          aria-label="Edit code"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition-all hover:scale-105 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-brand-500/15"
         >
-          <Pencil className="w-4 h-4" />
+          <Pencil className="h-4 w-4" />
         </button>
 
         {/* Delete */}
         <button
           onClick={() => onDelete(discount)}
           title="Delete"
-          className="p-2 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+          aria-label="Delete code"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition-all hover:scale-105 hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-red-500/10"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="h-4 w-4" />
         </button>
       </div>
 

@@ -75,60 +75,56 @@ export default function SponsorCard({
   return (
     <div
       className={`
-        relative overflow-hidden rounded-2xl sm:rounded-3xl
+        relative overflow-hidden rounded-3xl
         bg-white
-        border border-gray-100
+        border border-gray-200/80
         shadow-sm
         hover:shadow-xl
         ${tier.glow}
-        hover:-translate-y-1
+        hover:-translate-y-0.5
         transition-all duration-300
         group
+        dark:border-gray-800 dark:bg-white/3
       `}
     >
-      {/* Left Accent */}
+      {/* Left Accent (color of the sponsor tier) */}
       <div
-        className={`absolute left-0 top-0 h-full w-1 sm:w-1.5 bg-linear-to-b ${tier.accent}`}
+        className={`absolute left-0 top-0 h-full w-1.5 bg-linear-to-b ${tier.accent}`}
       />
 
-      <div className="p-4 sm:p-5 flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-4 p-4 pl-5 sm:p-5 sm:pl-6">
         {/* Logo */}
         <div className="relative shrink-0">
-          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-linear-to-br from-gray-50 to-white border border-gray-100 shadow-sm flex items-center justify-center overflow-hidden">
+          <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 sm:h-20 sm:w-20 dark:bg-gray-900 dark:ring-white/10">
             {sponsor.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={sponsor.logoUrl}
                 alt={sponsor.name}
-                className="w-full h-full object-contain p-1.5 sm:p-2"
+                className="h-full w-full object-contain p-2"
               />
             ) : (
-              <Building2 className="w-5 h-5 sm:w-7 sm:h-7 text-gray-300" />
+              <Building2 className="h-7 w-7 text-gray-300" />
             )}
           </div>
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2">
-            <h3 className="font-semibold text-gray-900 text-base sm:text-lg truncate">
-              {sponsor.name}
-            </h3>
+        <div className="min-w-0 flex-1">
+          <h3 className="mb-1.5 truncate text-base font-bold text-gray-900 sm:text-lg dark:text-white">
+            {sponsor.name}
+          </h3>
 
-            <div
-              className={`
-                inline-flex items-center gap-1 sm:gap-1.5
-                px-2 py-0.5 sm:px-3 sm:py-1
-                rounded-full
-                border
-                text-[10px] sm:text-xs
-                font-bold
-                tracking-wide
-                ${tier.badge}
-              `}
-            >
-              {tier.icon}
-              {sponsor.sponsorTier}
-            </div>
+          <div
+            className={`
+              mb-2.5 inline-flex items-center gap-1.5
+              rounded-full border px-2.5 py-0.5
+              text-[10px] font-bold tracking-wide sm:text-xs
+              ${tier.badge}
+            `}
+          >
+            {tier.icon}
+            {sponsor.sponsorTier}
           </div>
 
           {sponsor.websiteUrl ? (
@@ -136,33 +132,16 @@ export default function SponsorCard({
               href={sponsor.websiteUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="
-                inline-flex
-                items-center
-                gap-1.5 sm:gap-2
-                px-2.5 sm:px-3
-                py-1 sm:py-1.5
-                rounded-full
-                bg-gray-50
-                hover:bg-brand-50
-                text-xs sm:text-sm
-                text-gray-600
-                hover:text-brand-600
-                transition-colors
-                max-w-full
-              "
+              className="flex max-w-full items-center gap-1.5 text-xs text-gray-500 transition-colors hover:text-brand-600 sm:text-sm dark:text-gray-400 dark:hover:text-brand-300"
             >
-              <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <Globe className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
-                {sponsor.websiteUrl.replace(
-                  /^https?:\/\//,
-                  ''
-                )}
+                {sponsor.websiteUrl.replace(/^https?:\/\//, '')}
               </span>
             </a>
           ) : (
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-400">
-              <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs text-gray-400 sm:text-sm">
+              <Globe className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">No website</span>
             </div>
           )}
@@ -171,21 +150,11 @@ export default function SponsorCard({
         {/* Delete */}
         <button
           onClick={() => onDelete(sponsor)}
-          className="
-            shrink-0
-            opacity-100 sm:opacity-0
-            sm:group-hover:opacity-100
-            transition-all
-            duration-200
-            p-2 sm:p-3
-            rounded-xl sm:rounded-2xl
-            bg-red-50
-            text-red-500
-            hover:bg-red-100
-            hover:scale-105
-          "
+          title="Delete sponsor"
+          aria-label="Delete sponsor"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition-all duration-200 hover:scale-105 hover:border-red-200 hover:bg-red-50 hover:text-red-600 lg:opacity-0 lg:group-hover:opacity-100 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-red-500/10"
         >
-          <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+          <Trash2 className="h-4 w-4" />
         </button>
       </div>
     </div>
