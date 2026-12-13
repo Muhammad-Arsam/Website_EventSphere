@@ -205,7 +205,7 @@ export default function CheckInScanner() {
         historyIdRef.current += 1;
         const item: HistoryItem = {
             id: historyIdRef.current,
-            time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true }),
+            time: new Date().toLocaleTimeString(),
             label,
             ok,
         };
