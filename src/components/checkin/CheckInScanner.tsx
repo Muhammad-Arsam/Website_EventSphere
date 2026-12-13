@@ -2,39 +2,32 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
+import Link from 'next/link';
 import {
     AlertTriangle,
-    CalendarDays,
     Camera,
     CameraOff,
-    CheckCircle,
-    ChevronDown,
     Keyboard,
     Loader2,
     MapPin,
+    Plus,
     ScanLine,
-    Users,
     XCircle,
 } from 'lucide-react';
 import { eventService, ScanTicketError } from '@/api/eventService';
 import { usePublishedEventsSync } from '@/hooks/usePublishedEventsSync';
 import { analyticsService } from '@/api/analyticsService';
 import { getOrgId } from '@/utils/token';
-import { EventResponse, ScanTicketResponse } from '@/types/event.types';
+import { EventResponse } from '@/types/event.types';
 import { EventAnalytics } from '@/types/analytics.types';
-
-type LocationStatus = 'idle' | 'waiting' | 'ready' | 'denied' | 'unavailable' | 'unsupported';
-
-type ScanResult =
-    | { kind: 'success'; data: ScanTicketResponse }
-    | { kind: 'error'; message: string; status?: number };
-
-interface HistoryItem {
-    id: number;
-    time: string;
-    label: string;
-    ok: boolean;
-}
+import { StatusMessage } from '@/components/ecommerce/dashboardShared';
+import CheckInHero from './CheckInHero';
+import CheckInProgress from './CheckInProgress';
+import CheckInSkeleton from './CheckInSkeleton';
+import RecentScans from './RecentScans';
+import ScanBeam from './ScanBeam';
+import ScanResultCard from './ScanResultCard';
+import type { HistoryItem, LocationStatus, ScanResult } from './checkinTypes';
 
 interface Coords {
     latitude: number;
@@ -66,6 +59,7 @@ export default function CheckInScanner() {
     const [history, setHistory] = useState<HistoryItem[]>([]);
     const [stats, setStats] = useState<EventAnalytics | null>(null);
     const [manualCode, setManualCode] = useState('');
+    const [isRefreshingStats, setIsRefreshingStats] = useState(false);
 
     // ---------- refs (values needed inside the camera loop without re-creating it) ----------
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -211,7 +205,7 @@ export default function CheckInScanner() {
         historyIdRef.current += 1;
         const item: HistoryItem = {
             id: historyIdRef.current,
-            time: new Date().toLocaleTimeString(),
+            time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true }),
             label,
             ok,
         };
@@ -394,6 +388,14 @@ export default function CheckInScanner() {
         setSelectedEventId(id);
     };
 
+    // Refresh button in the hero: loads the check-in counters again
+    const handleRefresh = async () => {
+        if (!selectedEventId) return;
+        setIsRefreshingStats(true);
+        await refreshStats(selectedEventId);
+        setIsRefreshingStats(false);
+    };
+
     const handleManualSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!manualCode.trim()) return;
@@ -422,70 +424,56 @@ export default function CheckInScanner() {
     // ---------------------------------------------------------------------------
     // Render
     // ---------------------------------------------------------------------------
-    if (isEventsLoading) {
-        return (
-            <div className="space-y-6">
-                <div className="animate-pulse h-40 rounded-3xl bg-gray-100 dark:bg-gray-800" />
-                <div className="animate-pulse h-96 rounded-2xl bg-gray-100 dark:bg-gray-800" />
-            </div>
-        );
-    }
+    if (isEventsLoading) return <CheckInSkeleton />;
 
     if (eventsError) {
-        return (
-            <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600 dark:border-red-900/30 dark:bg-red-500/10 dark:text-red-400">
-                {eventsError}
-            </div>
-        );
+        return <StatusMessage variant="error" title="Could not load events" text={eventsError} />;
     }
 
     if (events.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center dark:border-gray-800">
-                <div className="w-14 h-14 rounded-2xl bg-brand-50 flex items-center justify-center mb-4">
-                    <CalendarDays className="w-7 h-7 text-brand-500" />
-                </div>
-                <p className="font-semibold text-gray-900 dark:text-white mb-1">No Published Events</p>
-                <p className="text-sm text-gray-400">Publish an event to start checking attendees in.</p>
-            </div>
+            <StatusMessage
+                variant="empty"
+                title="No Published Events"
+                text="Publish an event to start checking attendees in."
+            >
+                <Link
+                    href="/events"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600"
+                >
+                    <Plus className="h-4 w-4" /> Go to Events
+                </Link>
+            </StatusMessage>
         );
     }
 
     const eventHasNoCoordinates =
         selectedEvent && (selectedEvent.lat === undefined || selectedEvent.lat === null || selectedEvent.lon === undefined || selectedEvent.lon === null);
 
+    // Color of the location chip on the camera card
+    const locationTone: Record<LocationStatus, string> = {
+        idle: 'bg-gray-100 text-gray-600 ring-gray-200 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10',
+        waiting: 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
+        ready: 'bg-brand-50 text-brand-700 ring-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30',
+        denied: 'bg-red-50 text-red-600 ring-red-100 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20',
+        unavailable: 'bg-red-50 text-red-600 ring-red-100 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20',
+        unsupported: 'bg-red-50 text-red-600 ring-red-100 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20',
+    };
+
     return (
-        <div className="space-y-8">
-            {/* Hero + event picker */}
-            <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-brand-700 via-brand-500 to-brand-900 p-8 text-white shadow-xl">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.15),transparent_40%)]" />
-                <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                    <div>
-                        <p className="text-sm font-medium text-white/70">Ticket Check-In</p>
-                        <h2 className="mt-2 text-3xl font-bold lg:text-4xl">{selectedEvent?.title}</h2>
-                        <p className="mt-3 max-w-2xl text-white/80">
-                            Scan an attendee&apos;s QR code to check them in. Each ticket can only be used once.
-                        </p>
-                    </div>
-                    <div className="relative w-full lg:w-auto lg:min-w-[320px]">
-                        <select
-                            value={selectedEventId}
-                            onChange={(e) => handleEventChange(e.target.value)}
-                            className="w-full appearance-none rounded-2xl border border-white/20 bg-white/10 px-5 py-3 pr-12 text-sm font-semibold text-white backdrop-blur-xl outline-none transition-all hover:bg-white/15"
-                        >
-                            {events.map((event) => (
-                                <option key={event.id} value={event.id} className="text-black">
-                                    {event.title}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/70" />
-                    </div>
-                </div>
-            </div>
+        <div className="space-y-6">
+            <CheckInHero
+                events={events}
+                selectedEvent={selectedEvent}
+                selectedEventId={selectedEventId}
+                onSelect={handleEventChange}
+                isScanning={isScanning}
+                loading={isRefreshingStats}
+                onReload={handleRefresh}
+            />
 
             {eventHasNoCoordinates && (
-                <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/30 dark:bg-amber-500/10 dark:text-amber-300">
+                <div role="alert" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <p>
                         This event has no venue coordinates saved. If the server compares your location with the venue, check-ins may
@@ -497,34 +485,58 @@ export default function CheckInScanner() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* LEFT: camera + manual entry */}
                 <div className="space-y-6">
-                    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-white/3">
-                        <div className="relative aspect-square w-full bg-gray-900 sm:aspect-video lg:aspect-square">
+                    <div className="overflow-hidden rounded-3xl border border-gray-200/80 bg-white shadow-sm dark:border-gray-800 dark:bg-white/3">
+                        {/* The video and canvas stay in the page all the time (the camera loop needs them) */}
+                        <div className="relative aspect-square w-full overflow-hidden bg-brand-950 sm:aspect-video lg:aspect-square">
                             <video ref={videoRef} muted playsInline className={`h-full w-full object-cover ${isScanning ? '' : 'hidden'}`} />
                             <canvas ref={canvasRef} className="hidden" />
 
+                            {/* Status chip on the camera */}
+                            <div className="absolute left-3 top-3 z-10">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/20 backdrop-blur-md">
+                                    <span className={`h-1.5 w-1.5 rounded-full ${isScanning ? 'animate-pulse bg-brand-300' : 'bg-gray-400'}`} />
+                                    {isScanning ? 'Scanning' : 'Camera off'}
+                                </span>
+                            </div>
+
                             {isScanning && (
                                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                    <div className="h-3/5 w-3/5 rounded-2xl border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
+                                    <div className="relative h-3/5 w-3/5 rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]">
+                                        {/* Four corners */}
+                                        <span className="absolute -left-0.5 -top-0.5 h-8 w-8 rounded-tl-2xl border-l-4 border-t-4 border-brand-300" />
+                                        <span className="absolute -right-0.5 -top-0.5 h-8 w-8 rounded-tr-2xl border-r-4 border-t-4 border-brand-300" />
+                                        <span className="absolute -bottom-0.5 -left-0.5 h-8 w-8 rounded-bl-2xl border-b-4 border-l-4 border-brand-300" />
+                                        <span className="absolute -bottom-0.5 -right-0.5 h-8 w-8 rounded-br-2xl border-b-4 border-r-4 border-brand-300" />
+                                        {/* Moving scan line: only moves while the camera is ready for the next ticket */}
+                                        <ScanBeam active={!isProcessing && !result} />
+                                    </div>
                                 </div>
                             )}
 
                             {isScanning && isProcessing && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[2px]">
                                     <Loader2 className="h-10 w-10 animate-spin text-white" />
                                 </div>
                             )}
 
                             {!isScanning && (
-                                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white/80">
-                                    <ScanLine className="h-12 w-12" />
-                                    <p className="text-sm">The camera is off. Start scanning to check attendees in.</p>
+                                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-linear-to-br from-brand-950 via-brand-900 to-brand-800 p-6 text-center text-white/85">
+                                    <div
+                                        className="pointer-events-none absolute inset-0 opacity-60"
+                                        style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1px)', backgroundSize: '22px 22px' }}
+                                        aria-hidden="true"
+                                    />
+                                    <span className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
+                                        <ScanLine className="h-10 w-10 text-brand-200" />
+                                    </span>
+                                    <p className="relative max-w-xs text-sm">The camera is off. Start scanning to check attendees in.</p>
                                 </div>
                             )}
                         </div>
 
                         <div className="space-y-4 p-5">
                             {cameraError && (
-                                <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900/30 dark:bg-red-500/10 dark:text-red-400">
+                                <div role="alert" className="flex items-start gap-2 rounded-2xl border border-red-100 bg-red-50 p-3 text-sm text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
                                     <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
                                     <span>{cameraError}</span>
                                 </div>
@@ -533,7 +545,7 @@ export default function CheckInScanner() {
                             {isScanning ? (
                                 <button
                                     onClick={stopScanner}
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3.5 text-sm font-semibold text-gray-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-[0.98] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-red-500/10"
                                 >
                                     <CameraOff className="h-4 w-4" />
                                     Stop scanning
@@ -542,14 +554,14 @@ export default function CheckInScanner() {
                                 <button
                                     onClick={startScanner}
                                     disabled={isStarting}
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-br from-brand-600 to-brand-500 px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-brand-950/15 transition-all hover:from-brand-700 hover:to-brand-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {isStarting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
                                     {isStarting ? 'Starting camera...' : 'Start scanning'}
                                 </button>
                             )}
 
-                            <div className="flex items-start gap-2 text-xs text-gray-500 dark:text-gray-400">
+                            <div className={`flex items-start gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-medium ring-1 ${locationTone[locationStatus]}`}>
                                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                                 <span>{locationLabel[locationStatus]}</span>
                             </div>
@@ -559,10 +571,12 @@ export default function CheckInScanner() {
                     {/* Manual entry fallback */}
                     <form
                         onSubmit={handleManualSubmit}
-                        className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/3"
+                        className="rounded-3xl border border-gray-200/80 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/3"
                     >
-                        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
-                            <Keyboard className="h-4 w-4 text-brand-500" />
+                        <div className="mb-3 flex items-center gap-2.5 text-sm font-bold text-gray-900 dark:text-white">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+                                <Keyboard className="h-4 w-4" />
+                            </span>
                             Enter code manually
                         </div>
                         <div className="flex flex-col gap-3 sm:flex-row">
@@ -572,12 +586,13 @@ export default function CheckInScanner() {
                                 onChange={(e) => setManualCode(e.target.value)}
                                 placeholder="Paste the ticket QR code value"
                                 autoComplete="off"
-                                className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                                aria-label="Ticket QR code value"
+                                className="h-12 w-full rounded-2xl border border-gray-200 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-400 focus:outline-hidden focus:ring-4 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                             />
                             <button
                                 type="submit"
                                 disabled={!manualCode.trim() || isProcessing}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-linear-to-br from-brand-600 to-brand-500 px-6 text-sm font-semibold text-white shadow-md shadow-brand-950/15 transition-all hover:from-brand-700 hover:to-brand-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                                 Check in
@@ -586,129 +601,18 @@ export default function CheckInScanner() {
                     </form>
                 </div>
 
-                {/* RIGHT: result, counters, history */}
+                {/* RIGHT: result, progress, history */}
                 <div className="space-y-6">
-                    <div aria-live="polite" className="min-h-[200px]">
-                        {isProcessing && !result && (
-                            <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-6 text-center dark:border-gray-800 dark:bg-white/3">
-                                <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
-                                <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Checking ticket...</p>
-                            </div>
-                        )}
+                    <ScanResultCard
+                        result={result}
+                        isProcessing={isProcessing}
+                        hint={result?.kind === 'error' ? errorHint(result.status) : null}
+                        onNext={clearResult}
+                    />
 
-                        {!isProcessing && !result && (
-                            <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white p-6 text-center dark:border-gray-800 dark:bg-white/3">
-                                <ScanLine className="h-8 w-8 text-gray-300 dark:text-gray-600" />
-                                <p className="mt-3 text-sm text-gray-400">The result of the next scan will appear here.</p>
-                            </div>
-                        )}
+                    {stats && <CheckInProgress stats={stats} />}
 
-                        {result?.kind === 'success' && (
-                            <div className="rounded-2xl border border-green-200 bg-green-50 p-6 dark:border-green-900/30 dark:bg-green-500/10">
-                                <div className="flex items-center gap-3">
-                                    <CheckCircle className="h-9 w-9 text-green-600 dark:text-green-400" />
-                                    <div>
-                                        <p className="text-lg font-bold text-green-800 dark:text-green-300">Checked in</p>
-                                        <p className="text-sm text-green-700/80 dark:text-green-300/80">Ticket accepted.</p>
-                                    </div>
-                                </div>
-                                <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-                                    <div>
-                                        <dt className="text-xs text-green-700/70 dark:text-green-300/70">Attendee</dt>
-                                        <dd className="font-semibold text-gray-900 dark:text-white">{result.data.assignedName}</dd>
-                                    </div>
-                                    <div>
-                                        <dt className="text-xs text-green-700/70 dark:text-green-300/70">Ticket type</dt>
-                                        <dd className="font-semibold text-gray-900 dark:text-white">{result.data.tierName}</dd>
-                                    </div>
-                                    <div>
-                                        <dt className="text-xs text-green-700/70 dark:text-green-300/70">Check-in time</dt>
-                                        <dd className="font-semibold text-gray-900 dark:text-white">
-                                            {new Date(result.data.checkInTime).toLocaleTimeString()}
-                                        </dd>
-                                    </div>
-                                    {typeof result.data.distanceMeters === 'number' && (
-                                        <div>
-                                            <dt className="text-xs text-green-700/70 dark:text-green-300/70">Distance from venue</dt>
-                                            <dd className="font-semibold text-gray-900 dark:text-white">
-                                                {Math.round(result.data.distanceMeters)} m
-                                            </dd>
-                                        </div>
-                                    )}
-                                </dl>
-                                <button
-                                    onClick={clearResult}
-                                    className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-green-700"
-                                >
-                                    Scan next
-                                </button>
-                            </div>
-                        )}
-
-                        {result?.kind === 'error' && (
-                            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-red-900/30 dark:bg-red-500/10">
-                                <div className="flex items-start gap-3">
-                                    <XCircle className="h-9 w-9 shrink-0 text-red-600 dark:text-red-400" />
-                                    <div>
-                                        <p className="text-lg font-bold text-red-800 dark:text-red-300">Check-in failed</p>
-                                        <p className="mt-1 text-sm text-red-700 dark:text-red-300/90">{result.message}</p>
-                                        {errorHint(result.status) && (
-                                            <p className="mt-2 text-xs text-red-600/80 dark:text-red-300/70">{errorHint(result.status)}</p>
-                                        )}
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={clearResult}
-                                    className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
-                                >
-                                    Scan next
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Counters */}
-                    {stats && (
-                        <div className="grid grid-cols-3 gap-3">
-                            <div className="rounded-2xl border border-gray-200 bg-white p-4 text-center dark:border-gray-800 dark:bg-white/3">
-                                <CheckCircle className="mx-auto h-5 w-5 text-green-500" />
-                                <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{stats.totalCheckedIn}</p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">Checked in</p>
-                            </div>
-                            <div className="rounded-2xl border border-gray-200 bg-white p-4 text-center dark:border-gray-800 dark:bg-white/3">
-                                <Users className="mx-auto h-5 w-5 text-amber-500" />
-                                <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{stats.totalPendingEntry}</p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">Pending entry</p>
-                            </div>
-                            <div className="rounded-2xl border border-gray-200 bg-white p-4 text-center dark:border-gray-800 dark:bg-white/3">
-                                <CalendarDays className="mx-auto h-5 w-5 text-brand-500" />
-                                <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{stats.totalTicketsSold}</p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">Tickets sold</p>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Session history */}
-                    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/3">
-                        <p className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Recent scans (this session)</p>
-                        {history.length === 0 ? (
-                            <p className="text-sm text-gray-400">No scans yet.</p>
-                        ) : (
-                            <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-                                {history.map((item) => (
-                                    <li key={item.id} className="flex items-start gap-3 py-2.5 text-sm">
-                                        {item.ok ? (
-                                            <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
-                                        ) : (
-                                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-                                        )}
-                                        <span className="flex-1 text-gray-700 dark:text-gray-300">{item.label}</span>
-                                        <span className="shrink-0 text-xs text-gray-400">{item.time}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
+                    <RecentScans history={history} />
                 </div>
             </div>
         </div>
