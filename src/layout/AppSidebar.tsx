@@ -2,7 +2,7 @@
 
 import React, { useCallback, useMemo } from "react";
 import { useSidebar } from "@/context/SidebarContext";
-import { useUserRole } from "@/hooks/useUserRole";
+import { useAppRole } from "@/context/AccessContext";
 import { getNavSections } from "./sidebar/navConfig";
 import { useOrganizationBrand } from "./sidebar/useOrganizationBrand";
 import SidebarShell from "./sidebar/SidebarShell";
@@ -13,11 +13,11 @@ import SidebarSkeleton from "./sidebar/SidebarSkeleton";
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar } = useSidebar();
-  const { role, isReady } = useUserRole();
+  const { role, isReady, isOrganizer, isTeamMember } = useAppRole();
 
   const userRole = role || "ATTENDEE";
-  const isOrganizer = userRole === "ORGANIZER";
-  const brand = useOrganizationBrand(isReady && isOrganizer);
+  // Organizers and team members both show the organization's name and logo
+  const brand = useOrganizationBrand(isReady && (isOrganizer || isTeamMember));
   const sections = useMemo(() => getNavSections(userRole), [userRole]);
 
   const isOpen = isExpanded || isHovered || isMobileOpen;
@@ -39,6 +39,7 @@ const AppSidebar: React.FC = () => {
         <SidebarBrand
           isOpen={isOpen}
           isOrganizer={isOrganizer}
+          isTeamMember={isTeamMember}
           logoUrl={brand.logoUrl}
           name={brand.name}
           isLoading={brand.isLoading}

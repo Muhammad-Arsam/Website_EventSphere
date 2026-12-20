@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import UserDropdown from "@/components/header/UserDropdown";
 import { useSidebar } from "@/context/SidebarContext";
-import { useUserRole } from "@/hooks/useUserRole";
+import { useAppRole } from "@/context/AccessContext";
 import { cn } from "@/utils/cn";
 import CommandPalette from "./header/CommandPalette";
 import HeaderCreateEvent from "./header/HeaderCreateEvent";
@@ -16,7 +16,7 @@ import HeaderToggleButton from "./header/HeaderToggleButton";
 
 const AppHeader: React.FC = () => {
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
-  const { role } = useUserRole();
+  const { role } = useAppRole();
 
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
@@ -30,7 +30,13 @@ const AppHeader: React.FC = () => {
   };
 
   const roleLabel =
-    role === "ORGANIZER" ? "Organizer" : role === "ATTENDEE" ? "Attendee" : undefined;
+    role === "ORGANIZER"
+      ? "Organizer"
+      : role === "TEAM_MEMBER"
+        ? "Team Member"
+        : role === "ATTENDEE"
+          ? "Attendee"
+          : undefined;
 
   return (
     <>

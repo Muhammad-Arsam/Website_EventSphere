@@ -8,7 +8,9 @@ import Link from "next/link";
 import React, { useState } from "react";
 import { authService } from "@/api/authService";
 import { organizationService } from "@/api/organizationService";
-import { setToken, setRefreshToken, setRole, setOrgId } from "@/utils/token";
+import { memberService } from "@/api/memberService";
+import { setToken, setRefreshToken, setRole, setOrgId, setOrgRole, removeOrgRole } from "@/utils/token";
+import { normalizeOrgRole } from "@/utils/appRole";
 import { useRouter } from "next/navigation";
 import Alert from "@/components/ui/alert/Alert";
 
@@ -80,6 +82,7 @@ export default function SignInForm() {
       setToken(response.token);
       setRefreshToken(response.refreshToken);
       setRole(response.role);
+      removeOrgRole(); // forget the role of a previous account on this browser
 
       let targetPath = "/dashboard";
       let successMessage = "Welcome back! Redirecting to dashboard...";
@@ -91,7 +94,7 @@ export default function SignInForm() {
       if (userRole.toLowerCase() === "attendee") {
         targetPath = "/attendee/explore";
         successMessage = "Welcome back! Redirecting to events...";
-      } else if (userRole.toLowerCase() === "organizer") {
+      } else if (userRole.toLowerCase() === "organizer" || userRole.toLowerCase() === "team_member") {
         try {
           const orgData = await organizationService.getMyOrganization();
           if (!orgData) {
@@ -99,6 +102,15 @@ export default function SignInForm() {
             successMessage = "Login successful! Let's set up your workspace...";
           } else {
             setOrgId(orgData.id);
+
+            // Is this account the organizer or a team member of the organization?
+            // If this check fails, the dashboard asks again when it opens.
+            try {
+              const membership = await memberService.getMyMembership(orgData.id);
+              setOrgRole(normalizeOrgRole(membership.role));
+            } catch (memberError) {
+              console.error("Failed to check the team role:", memberError);
+            }
           }
         } catch (orgError: any) {
           if (orgError?.response?.status === 404) {

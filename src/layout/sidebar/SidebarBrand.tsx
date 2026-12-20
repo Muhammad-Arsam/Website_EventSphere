@@ -8,6 +8,7 @@ import { cn } from "@/utils/cn";
 type Props = {
   isOpen: boolean;
   isOrganizer: boolean;
+  isTeamMember?: boolean;
   logoUrl: string | null;
   name: string | null;
   isLoading: boolean;
@@ -17,13 +18,20 @@ type Props = {
 export default function SidebarBrand({
   isOpen,
   isOrganizer,
+  isTeamMember = false,
   logoUrl,
   name,
   isLoading,
   onClose,
 }: Props) {
-  const title = isOrganizer && name ? name : "eventsphere";
-  const caption = isOrganizer ? "Organizer workspace" : "Discover events";
+  // Organizers and team members both show the organization's name and logo
+  const hasBrand = isOrganizer || isTeamMember;
+  const title = hasBrand && name ? name : "eventsphere";
+  const caption = isTeamMember
+    ? "Team workspace"
+    : isOrganizer
+      ? "Organizer workspace"
+      : "Discover events";
 
   return (
     <div
@@ -37,9 +45,9 @@ export default function SidebarBrand({
         transition={{ type: "spring", stiffness: 300, damping: 18 }}
         className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-2xl bg-linear-to-br from-brand-300 via-brand-500 to-brand-700 shadow-[0_8px_24px_-6px_rgba(47,160,132,0.7)] ring-1 ring-white/20"
       >
-        {isOrganizer && isLoading ? (
+        {hasBrand && isLoading ? (
           <span className="size-full animate-pulse bg-white/20" />
-        ) : isOrganizer && logoUrl ? (
+        ) : hasBrand && logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt="Organization logo" className="size-full bg-white object-cover" />
         ) : (

@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 import { useTheme } from '@/context/ThemeContext';
-import { useUserRole } from '@/hooks/useUserRole';
+import { useAppRole } from '@/context/AccessContext';
 import { getOrgId } from '@/utils/token';
 
 import ChatHeader from '../chatbot/parts/ChatHeader';
@@ -28,12 +28,12 @@ import {
 import { useOrganizerAssistant } from './parts/useOrganizerAssistant';
 
 // The assistant for organizers: floating button + chat panel on every organizer page.
-// It is mounted once in the dashboard layout. Attendees never see it.
+// It is mounted once in the dashboard layout. Attendees and team members never see it.
 export default function OrganizerAssistant() {
-  const { role, isReady } = useUserRole();
+  const { isOrganizer, isReady } = useAppRole();
   usePathname(); // render again after every page change, so a changed organization id is noticed
 
-  if (!isReady || role !== 'ORGANIZER') return null;
+  if (!isReady || !isOrganizer) return null;
 
   const scope = getOrgId() || 'default'; // one saved chat per organization
   return <AssistantWidget key={scope} scope={scope} />;

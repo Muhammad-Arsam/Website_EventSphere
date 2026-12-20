@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { CalendarClock, Megaphone, RefreshCw } from 'lucide-react';
 import type { EventResponse } from '@/types/event.types';
 import EventPicker from '@/components/forecast/parts/EventPicker';
+import { useAppRole } from '@/context/AccessContext';
 import { formatShortDate } from '@/components/eventsOversight/eventsHelpers';
 
 interface Props {
@@ -22,6 +23,7 @@ const CHIP = 'inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.
 // z-30 keeps the event dropdown on top of the cards below it.
 export default function EmailHero({ events, selectedEvent, selectedEventId, onSelect, loading, onReload }: Props) {
   const reduceMotion = useReducedMotion();
+  const { isTeamMember } = useAppRole(); // team members cannot open the event's manage page
 
   return (
     <div className="relative z-30 rounded-3xl bg-linear-to-br from-brand-950 via-brand-800 to-brand-900 p-6 text-white shadow-xl sm:p-8">
@@ -73,7 +75,7 @@ export default function EmailHero({ events, selectedEvent, selectedEventId, onSe
           <p className="mt-2 max-w-xl text-sm text-white/75">
             Send broadcast announcements to all attendees or custom announcements to specific people.
           </p>
-          {selectedEvent && (
+          {selectedEvent && !isTeamMember && (
             <Link
               href={`/events/${selectedEvent.id}`}
               className="mt-4 inline-flex text-sm font-semibold text-brand-200 underline-offset-4 transition hover:text-white hover:underline"

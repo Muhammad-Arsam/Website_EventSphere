@@ -20,7 +20,7 @@ export default function HeaderPageTitle({ role }: { role: string | null }) {
   return (
     <div className="hidden min-w-0 border-l border-white/15 pl-5 lg:block">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-300">
-        {role === "ORGANIZER" ? "Organizer" : "Attendee"}
+        {role === "ORGANIZER" ? "Organizer" : role === "TEAM_MEMBER" ? "Team Member" : "Attendee"}
       </p>
       <AnimatePresence mode="wait" initial={false}>
         <motion.p

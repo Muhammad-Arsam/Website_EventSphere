@@ -20,6 +20,7 @@ import {
 interface EventCardProps {
   event: EventResponse;
   now?: number; // optional: the page passes one time for all cards
+  readOnly?: boolean; // team members: no link to the event page and no edit button
 }
 
 // Small glass chips on top of the banner (they stay readable on any picture)
@@ -39,7 +40,7 @@ const PHASE_DOT: Record<EventPhase, string> = {
   unknown: 'bg-gray-300',
 };
 
-export default function EventCard({ event, now }: EventCardProps) {
+export default function EventCard({ event, now, readOnly = false }: EventCardProps) {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [imageState, setImageState] = useState<'loading' | 'loaded' | 'error'>(event.imageUrl ? 'loading' : 'error');
   const [fallbackNow] = useState(() => Date.now());
@@ -50,12 +51,19 @@ export default function EventCard({ event, now }: EventCardProps) {
   const { month, day } = getMonthDay(event.startDateTime);
   const time = formatTime(event.startDateTime);
   const isEnded = phase === 'ended';
+  const interactive = !readOnly;
 
   return (
     <>
-      <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl hover:shadow-brand-950/10 dark:border-gray-800 dark:bg-white/3 dark:hover:border-brand-500/30">
-        {/* Clickable area: opens the event details page */}
-        <Link href={`/events/${event.id}`} className="flex grow flex-col" aria-label={`Open ${event.title}`}>
+      <article
+        className={`group flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200/80 bg-white shadow-sm transition-all duration-300 dark:border-gray-800 dark:bg-white/3 ${
+          interactive
+            ? 'hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl hover:shadow-brand-950/10 dark:hover:border-brand-500/30'
+            : ''
+        }`}
+      >
+        {/* Clickable area: opens the event details page (team members get a plain, non-clickable card) */}
+        <CardBody readOnly={readOnly} eventId={event.id} title={event.title}>
           {/* Banner */}
           <div className="relative h-44 w-full overflow-hidden bg-linear-to-br from-brand-100 via-brand-50 to-brand-25 dark:from-brand-900/70 dark:via-brand-950 dark:to-brand-900/40">
             {event.imageUrl && imageState !== 'error' ? (
@@ -69,13 +77,13 @@ export default function EventCard({ event, now }: EventCardProps) {
                   alt={event.title}
                   onLoad={() => setImageState('loaded')}
                   onError={() => setImageState('error')}
-                  className={`h-full w-full object-cover transition-all duration-700 group-hover:scale-105 ${
+                  className={`h-full w-full object-cover transition-all duration-700 ${interactive ? 'group-hover:scale-105' : ''} ${
                     imageState === 'loaded' ? 'opacity-100' : 'opacity-0'
                   } ${isEnded ? 'grayscale-30' : ''}`}
                 />
               </>
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center text-brand-500/60 transition-transform duration-500 group-hover:scale-105 dark:text-brand-300/50">
+              <div className={`flex h-full w-full flex-col items-center justify-center text-brand-500/60 transition-transform duration-500 dark:text-brand-300/50 ${interactive ? 'group-hover:scale-105' : ''}`}>
                 <div
                   className="pointer-events-none absolute inset-0 opacity-60"
                   style={{ backgroundImage: 'radial-gradient(rgba(47,160,132,0.18) 1px, transparent 1px)', backgroundSize: '18px 18px' }}
@@ -123,7 +131,7 @@ export default function EventCard({ event, now }: EventCardProps) {
               </span>
             )}
 
-            <h3 className="line-clamp-2 min-h-[3.25rem] text-lg font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-300">
+            <h3 className={`line-clamp-2 min-h-[3.25rem] text-lg font-bold leading-snug tracking-tight text-gray-900 transition-colors dark:text-white ${interactive ? 'group-hover:text-brand-600 dark:group-hover:text-brand-300' : ''}`}>
               {event.title}
             </h3>
 
@@ -142,13 +150,16 @@ export default function EventCard({ event, now }: EventCardProps) {
               </div>
             </div>
 
-            <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 opacity-80 transition-all group-hover:gap-2 group-hover:opacity-100 dark:text-brand-300">
-              Manage event <ArrowUpRight className="h-4 w-4" />
-            </span>
+            {interactive && (
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 opacity-80 transition-all group-hover:gap-2 group-hover:opacity-100 dark:text-brand-300">
+                Manage event <ArrowUpRight className="h-4 w-4" />
+              </span>
+            )}
           </div>
-        </Link>
+        </CardBody>
 
         {/* Footer button (outside the Link, so clicking it never opens the details page) */}
+        {interactive && (
         <div className="px-5 pb-5">
           <button
             type="button"
@@ -162,10 +173,11 @@ export default function EventCard({ event, now }: EventCardProps) {
             Edit Event
           </button>
         </div>
+        )}
       </article>
 
       {/* Only rendered while open (same as before) */}
-      {isEditModalOpen && (
+      {isEditModalOpen && interactive && (
         <EditEventForm
           isOpen={isEditModalOpen}
           closeModal={() => setIsEditModalOpen(false)}
@@ -173,5 +185,16 @@ export default function EventCard({ event, now }: EventCardProps) {
         />
       )}
     </>
+  );
+}
+
+
+// The clickable part of the card. A team member sees the same card, but it is not a link.
+function CardBody({ readOnly, eventId, title, children }: { readOnly: boolean; eventId: string; title: string; children: React.ReactNode }) {
+  if (readOnly) return <div className="flex grow flex-col">{children}</div>;
+  return (
+    <Link href={`/events/${eventId}`} className="flex grow flex-col" aria-label={`Open ${title}`}>
+      {children}
+    </Link>
   );
 }

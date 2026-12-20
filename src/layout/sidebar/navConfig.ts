@@ -10,6 +10,7 @@ import {
   Ticket,
   TrendingUp,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,6 +39,26 @@ const organizerNav: NavSections = {
     { icon: TrendingUp, name: "Demand Forecast", path: "/demand-forecast" },
   ],
   others: [
+    { icon: UsersRound, name: "Team Members", path: "/team-members" },
+    { icon: Megaphone, name: "Announcement", path: "/email" },
+    { icon: UserRound, name: "My Profile", path: "/profile" },
+  ],
+};
+
+// =======================
+// TEAM MEMBER MENUS
+// (a smaller menu: no My Organization and no Team Members)
+// =======================
+const teamMemberNav: NavSections = {
+  main: [
+    { icon: LayoutDashboard, name: "Dashboard", path: "/dashboard" },
+    { icon: CalendarDays, name: "Events Oversight", path: "/events" },
+    { icon: ReceiptText, name: "Orders", path: "/orders" },
+    { icon: Ticket, name: "Tickets", path: "/tickets" },
+    { icon: ScanLine, name: "Check-In", path: "/check-in" },
+    { icon: TrendingUp, name: "Demand Forecast", path: "/demand-forecast" },
+  ],
+  others: [
     { icon: Megaphone, name: "Announcement", path: "/email" },
     { icon: UserRound, name: "My Profile", path: "/profile" },
   ],
@@ -57,7 +78,7 @@ const attendeeNav: NavSections = {
 };
 
 export const getNavSections = (role: string | null): NavSections =>
-  role === "ORGANIZER" ? organizerNav : attendeeNav;
+  role === "ORGANIZER" ? organizerNav : role === "TEAM_MEMBER" ? teamMemberNav : attendeeNav;
 
 /** "/events" is active for "/events" and "/events/create", but not "/events-old". */
 export const isPathActive = (pathname: string, path: string): boolean =>

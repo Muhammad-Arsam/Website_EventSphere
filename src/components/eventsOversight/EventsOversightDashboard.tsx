@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { AlertCircle, Plus, SearchX } from 'lucide-react';
 import EventCard from '@/components/events/EventCard';
+import { useAppRole } from '@/context/AccessContext';
 import { Reveal, StatusMessage } from './eventsShared';
 import { filterEvents, getCounts, sortEvents, type SortKey, type StatusFilter } from './eventsHelpers';
 import EventsHero from './parts/EventsHero';
@@ -21,6 +22,8 @@ const LINK_BUTTON =
 
 export default function EventsOversightDashboard() {
   const { events, organizationId, loading, refreshing, error, noOrganization, loadedAt, reload } = useEventsOversight();
+  // A team member can only look at the events: no create button, no edit button, cards are not links
+  const { isTeamMember: readOnly } = useAppRole();
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('ALL');
@@ -42,10 +45,16 @@ export default function EventsOversightDashboard() {
   // No organization yet: send the user to create one
   if (noOrganization) {
     return (
-      <StatusMessage variant="empty" title="No organization found" text={error ?? ''}>
-        <Link href="/create-organization" className={LINK_BUTTON}>
-          <Plus className="h-4 w-4" /> Create organization
-        </Link>
+      <StatusMessage
+        variant="empty"
+        title="No organization found"
+        text={readOnly ? "We couldn't find an organization linked to your account. Please contact your organizer." : (error ?? '')}
+      >
+        {!readOnly && (
+          <Link href="/create-organization" className={LINK_BUTTON}>
+            <Plus className="h-4 w-4" /> Create organization
+          </Link>
+        )}
       </StatusMessage>
     );
   }
@@ -57,7 +66,7 @@ export default function EventsOversightDashboard() {
 
   return (
     <div className="space-y-6 pb-20">
-      <EventsHero counts={counts} organizationId={organizationId} refreshing={refreshing} onReload={reload} />
+      <EventsHero counts={counts} organizationId={organizationId} refreshing={refreshing} onReload={reload} readOnly={readOnly} />
 
       {/* A refresh failed, but the old events stay visible */}
       {error && (
@@ -72,11 +81,13 @@ export default function EventsOversightDashboard() {
         <StatusMessage
           variant="empty"
           title="No events found"
-          text="You haven't created any events yet. Start by creating a new event draft."
+          text={readOnly ? 'No events have been created yet.' : "You haven't created any events yet. Start by creating a new event draft."}
         >
-          <Link href="/events/create" className={LINK_BUTTON}>
-            <Plus className="h-4 w-4" /> Create your first event
-          </Link>
+          {!readOnly && (
+            <Link href="/events/create" className={LINK_BUTTON}>
+              <Plus className="h-4 w-4" /> Create your first event
+            </Link>
+          )}
         </StatusMessage>
       ) : (
         <>
@@ -120,7 +131,7 @@ export default function EventsOversightDashboard() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, delay: Math.min(i, 8) * 0.05, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <EventCard event={event} now={loadedAt} />
+                  <EventCard event={event} now={loadedAt} readOnly={readOnly} />
                 </motion.div>
               ))}
             </div>
