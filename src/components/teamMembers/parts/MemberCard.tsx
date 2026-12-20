@@ -24,6 +24,8 @@ export default function MemberCard({ member, now, busy, onReset, onDelete }: Pro
   const isResetting = isThisBusy && busy?.action === 'reset';
   const isDeleting = isThisBusy && busy?.action === 'delete';
   const recent = isRecentlyJoined(member.joinedAt, now);
+  // The owner of the organization is listed too, but must never be reset or removed from here
+  const isOwner = (member.role ?? '').toUpperCase() === 'OWNER';
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl hover:shadow-brand-950/10 dark:border-gray-800 dark:bg-white/3 dark:hover:border-brand-500/30">
@@ -45,12 +47,12 @@ export default function MemberCard({ member, now, busy, onReset, onDelete }: Pro
       </div>
 
       <div className="flex grow flex-col px-5 pb-5">
-        {/* The avatar overlaps the banner */}
+        {/* The avatar overlaps the banner (relative + z-10 keeps it on top of the banner) */}
         <MemberAvatar
           name={member.name}
           username={member.username}
           seed={member.memberId}
-          className="-mt-8 size-16 text-xl ring-4 ring-white dark:ring-gray-900"
+          className="relative z-10 -mt-8 size-16 text-xl ring-4 ring-white dark:ring-gray-900"
         />
 
         <h3 className="mt-3 truncate text-lg font-bold leading-snug tracking-tight text-gray-900 dark:text-white" title={member.name}>
@@ -67,6 +69,13 @@ export default function MemberCard({ member, now, busy, onReset, onDelete }: Pro
           />
         </div>
 
+        {isOwner ? (
+          <div className="mt-auto pt-5">
+            <p className="rounded-2xl bg-brand-25 px-4 py-2.5 text-center text-xs font-semibold text-brand-700 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
+              Organization owner
+            </p>
+          </div>
+        ) : (
         <div className="mt-auto flex gap-2 pt-5">
           <button
             type="button"
@@ -89,6 +98,7 @@ export default function MemberCard({ member, now, busy, onReset, onDelete }: Pro
             <span className="hidden sm:inline">Remove</span>
           </button>
         </div>
+        )}
       </div>
     </article>
   );

@@ -46,7 +46,7 @@ const AppSidebar: React.FC = () => {
           onClose={toggleMobileSidebar}
         />
 
-        <nav className="no-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-6 pt-2">
+        <nav className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4 pt-2">
           <SidebarSection
             title="Menu"
             items={sections.main}

@@ -27,15 +27,15 @@ export const parseSavedOrgRole = (raw?: string | null): OrgRole | null => {
 // The only pages a team member may open (exact paths: "/events" is allowed,
 // "/events/create" and "/events/<id>" are not).
 export const TEAM_MEMBER_PATHS = [
-  '/dashboard',
   '/events',
-  '/orders',
-  '/tickets',
   '/check-in',
   '/demand-forecast',
-  '/email',
   '/profile',
 ] as const;
+
+// Where a team member lands after sign in, and where they are sent
+// when they open a page that is not for them.
+export const TEAM_MEMBER_HOME = '/events';
 
 export const isTeamMemberPathAllowed = (pathname: string): boolean => {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;

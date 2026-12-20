@@ -10,7 +10,7 @@ import { authService } from "@/api/authService";
 import { organizationService } from "@/api/organizationService";
 import { memberService } from "@/api/memberService";
 import { setToken, setRefreshToken, setRole, setOrgId, setOrgRole, removeOrgRole } from "@/utils/token";
-import { normalizeOrgRole } from "@/utils/appRole";
+import { normalizeOrgRole, TEAM_MEMBER_HOME } from "@/utils/appRole";
 import { useRouter } from "next/navigation";
 import Alert from "@/components/ui/alert/Alert";
 
@@ -107,7 +107,10 @@ export default function SignInForm() {
             // If this check fails, the dashboard asks again when it opens.
             try {
               const membership = await memberService.getMyMembership(orgData.id);
-              setOrgRole(normalizeOrgRole(membership.role));
+              const orgRole = normalizeOrgRole(membership.role);
+              setOrgRole(orgRole);
+              // A team member has no Dashboard page, so they start on Events Oversight
+              if (orgRole === "TEAM_MEMBER") targetPath = TEAM_MEMBER_HOME;
             } catch (memberError) {
               console.error("Failed to check the team role:", memberError);
             }

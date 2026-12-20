@@ -36,7 +36,7 @@ export default function SidebarBrand({
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center gap-3 pb-5 pt-6",
+        "flex shrink-0 items-center gap-3 pb-4 pt-5",
         isOpen ? "px-5" : "justify-center px-0"
       )}
     >

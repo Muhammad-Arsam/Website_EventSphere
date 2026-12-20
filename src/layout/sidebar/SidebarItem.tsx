@@ -16,7 +16,7 @@ type Props = {
 };
 
 const baseClass =
-  "group relative flex h-11 w-full items-center gap-3 rounded-xl text-[14px] font-medium transition-colors";
+  "group relative flex h-10 w-full items-center gap-3 rounded-xl text-[14px] font-medium transition-colors";
 
 export default function SidebarItem({ item, isOpen, index, onNavigate }: Props) {
   const pathname = usePathname();

@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { CalendarClock, RefreshCw, ScanLine } from 'lucide-react';
 import type { EventResponse } from '@/types/event.types';
 import EventPicker from '@/components/forecast/parts/EventPicker';
+import { useAppRole } from '@/context/AccessContext';
 import { formatShortDate } from '@/components/eventsOversight/eventsHelpers';
 
 interface Props {
@@ -23,6 +24,7 @@ const CHIP = 'inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.
 // z-30 keeps the event dropdown on top of the cards below it.
 export default function CheckInHero({ events, selectedEvent, selectedEventId, onSelect, isScanning, loading, onReload }: Props) {
   const reduceMotion = useReducedMotion();
+  const { isTeamMember } = useAppRole(); // team members cannot open the Tickets page
 
   return (
     <div className="relative z-30 rounded-3xl bg-linear-to-br from-brand-950 via-brand-800 to-brand-900 p-6 text-white shadow-xl sm:p-8">
@@ -83,12 +85,14 @@ export default function CheckInHero({ events, selectedEvent, selectedEventId, on
           <p className="mt-2 max-w-xl text-sm text-white/75">
             Scan an attendee&apos;s QR code to check them in. Each ticket can only be used once.
           </p>
-          <Link
-            href="/tickets"
-            className="mt-4 inline-flex text-sm font-semibold text-brand-200 underline-offset-4 transition hover:text-white hover:underline"
-          >
-            View all tickets
-          </Link>
+          {!isTeamMember && (
+            <Link
+              href="/tickets"
+              className="mt-4 inline-flex text-sm font-semibold text-brand-200 underline-offset-4 transition hover:text-white hover:underline"
+            >
+              View all tickets
+            </Link>
+          )}
         </div>
 
         <div className="flex w-full items-end gap-2 lg:w-auto">

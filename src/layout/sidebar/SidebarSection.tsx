@@ -16,13 +16,13 @@ export default function SidebarSection({ title, items, isOpen, startIndex = 0, o
   return (
     <div>
       {isOpen ? (
-        <h2 className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300/60">
+        <h2 className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300/60">
           {title}
         </h2>
       ) : (
-        <div className="mx-auto mb-3 h-px w-8 bg-white/10" />
+        <div className="mx-auto mb-2 h-px w-8 bg-white/10" />
       )}
-      <ul className={cn("flex flex-col gap-1.5")}>
+      <ul className={cn("flex flex-col gap-1")}>
         {items.map((item, i) => (
           <SidebarItem
             key={item.name}

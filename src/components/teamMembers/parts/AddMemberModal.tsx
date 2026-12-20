@@ -87,8 +87,7 @@ export default function AddMemberModal({ onSubmit, onClose }: Props) {
 
       <form onSubmit={handleSubmit} noValidate className="px-6 py-6 sm:px-8">
         <p className="mb-5 rounded-2xl bg-brand-25 px-4 py-3 text-xs leading-relaxed text-brand-800 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-200 dark:ring-brand-500/20">
-          Team members get a limited workspace: dashboard, events (view only), orders, tickets, check-in, demand
-          forecast and announcements.
+          Team members get a limited workspace: events (view only), check-in, demand forecast and their own profile.
         </p>
 
         {formError && (

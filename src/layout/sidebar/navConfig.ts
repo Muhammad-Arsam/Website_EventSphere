@@ -51,15 +51,11 @@ const organizerNav: NavSections = {
 // =======================
 const teamMemberNav: NavSections = {
   main: [
-    { icon: LayoutDashboard, name: "Dashboard", path: "/dashboard" },
     { icon: CalendarDays, name: "Events Oversight", path: "/events" },
-    { icon: ReceiptText, name: "Orders", path: "/orders" },
-    { icon: Ticket, name: "Tickets", path: "/tickets" },
     { icon: ScanLine, name: "Check-In", path: "/check-in" },
     { icon: TrendingUp, name: "Demand Forecast", path: "/demand-forecast" },
   ],
   others: [
-    { icon: Megaphone, name: "Announcement", path: "/email" },
     { icon: UserRound, name: "My Profile", path: "/profile" },
   ],
 };
