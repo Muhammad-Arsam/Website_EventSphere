@@ -1145,23 +1145,6 @@ export default function Template3({ data, onCheckout }: Template3Props) {
 
                 {/* Right: CTA + payment */}
                 <div className="flex flex-wrap items-center gap-4 relative z-10">
-                  {/* Payment badges */}
-                  <div className="flex items-center gap-2">
-                    {['JazzCash', 'EasyPaisa'].map((method, i) => (
-                      <span
-                        key={method}
-                        className="text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full"
-                        style={{
-                          background: i === 0 ? `${primary}18` : `${secondary}18`,
-                          color: i === 0 ? primary : secondary,
-                          border: `1px solid ${i === 0 ? `${primary}30` : `${secondary}30`}`,
-                        }}
-                      >
-                        {method}
-                      </span>
-                    ))}
-                  </div>
-
                   {/* Main CTA */}
                   <button
                     onClick={onCheckout}

@@ -1414,9 +1414,6 @@ export default function Template1({ data, onCheckout }: Template1Props) {
                   </svg>
                   Secure Checkout
                 </p>
-                <p className="text-[9px] font-mono uppercase tracking-widest" style={{ color: mutedText }}>
-                  JazzCash · EasyPaisa
-                </p>
               </div>
             </div>
 

@@ -6,7 +6,7 @@ import { publicService } from '@/api/publicService';
 import { EventTemplateData, TabName } from '@/types/template.types';
 import { Sponsor } from '@/types/sponsor.types';
 import {
-  Calendar, MapPin, Clock, Ticket, Users, Mail, Phone, Loader2, Zap,
+  Calendar, MapPin, Clock, Ticket, Users, Mail, Phone, Loader2,
   Globe, MessageCircle, Share2, ChevronRight, ExternalLink, ArrowUpRight,
   LayoutGrid, Star,
 } from 'lucide-react';
@@ -543,10 +543,6 @@ export default function Template2({ data, onCheckout }: Template2Props) {
                 >
                   Buy Tickets <ArrowUpRight className="w-4 h-4" />
                 </button>
-                <div className="flex items-center gap-2" style={{ color: mutedColor }}>
-                  <Zap className="w-4 h-4" />
-                  <p className="text-xs font-semibold">Supports JazzCash · EasyPaisa</p>
-                </div>
               </div>
             )}
           </section>

@@ -128,9 +128,6 @@ export default function StepTickets({
             Continue →
           </button>
         </div>
-        <p className="text-[10px] text-brand-400 text-center font-medium">
-          Supports JazzCash · EasyPaisa
-        </p>
       </div>
     </div>
   );

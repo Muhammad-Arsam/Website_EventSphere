@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CheckCircle, XCircle, AlertTriangle, Info, X } from "lucide-react";
 
@@ -13,6 +14,11 @@ interface AlertProps {
   linkText?: string;
 }
 
+// true only in the browser (false while the server renders), so the toast is drawn after the page is ready
+const subscribeNothing = () => () => {};
+const useIsBrowser = () =>
+  useSyncExternalStore(subscribeNothing, () => true, () => false);
+
 const Alert: React.FC<AlertProps> = ({
   variant,
   title,
@@ -22,6 +28,7 @@ const Alert: React.FC<AlertProps> = ({
   linkText = "Learn more",
 }) => {
   const [isVisible, setIsVisible] = useState(true);
+  const isBrowser = useIsBrowser();
 
   // 3. Optional Bonus: Automatically hide the alert after 3 seconds to match your progress bar!
   useEffect(() => {
@@ -73,11 +80,15 @@ const Alert: React.FC<AlertProps> = ({
     info: <Info className="w-6 h-6" />,
   };
 
-  if (!isVisible) return null;
+  if (!isVisible || !isBrowser) return null;
 
-  return (
+  // The toast is drawn straight inside <body> (a portal), so it is never hidden or cut by the sticky
+  // header, a modal, or a parent that has overflow / transform / filter. The very high z-index keeps it on top
+  // of everything. On a phone it spans the screen with a small margin, on larger screens it is 360px wide.
+  return createPortal(
     <div
-      className={`fixed top-6 right-6 z-[100] w-full max-w-[360px] overflow-hidden rounded-2xl border shadow-2xl animate-in fade-in slide-in-from-top-8 duration-500 ease-out ${variantClasses[variant].container}`}
+      role={variant === "error" ? "alert" : "status"}
+      className={`fixed left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-[2000000] overflow-hidden rounded-2xl border shadow-2xl animate-in fade-in slide-in-from-top-4 duration-500 ease-out sm:left-auto sm:right-6 sm:top-6 sm:w-[360px] ${variantClasses[variant].container}`}
     >
       <div
         className={`absolute -top-12 -left-12 h-32 w-32 rounded-full blur-[45px] opacity-40 ${variantClasses[variant].glow}`}
@@ -126,6 +137,8 @@ const Alert: React.FC<AlertProps> = ({
         </div>
 
         <button
+          type="button"
+          aria-label="Close notification"
           onClick={() => setIsVisible(false)}
           className="flex h-8 w-8 items-center justify-center rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors"
         >
@@ -139,7 +152,8 @@ const Alert: React.FC<AlertProps> = ({
           style={{ animationDuration: "3000ms" }}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

@@ -221,7 +221,7 @@ export default function StepReview({
         </div>
         <p className="text-[10px] text-brand-400 text-center font-medium flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3 h-3 shrink-0" />
-          Secured checkout · JazzCash · EasyPaisa
+          Secured checkout
         </p>
       </div>
     </div>

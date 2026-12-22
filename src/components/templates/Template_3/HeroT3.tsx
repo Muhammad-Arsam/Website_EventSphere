@@ -579,13 +579,6 @@ export default function HeroT3({
                 />
               </button>
 
-              <div className="flex items-center justify-center gap-3 mt-4">
-                <div className="h-px flex-1" style={{ background: 'rgba(255,255,255,0.12)' }} />
-                <p className="text-[10px] font-semibold" style={{ color: 'rgba(255,255,255,0.4)' }}>
-                  JazzCash · EasyPaisa
-                </p>
-                <div className="h-px flex-1" style={{ background: 'rgba(255,255,255,0.12)' }} />
-              </div>
             </div>
           </div>
 
