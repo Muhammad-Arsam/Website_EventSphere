@@ -9,6 +9,7 @@ import StepSubEvents from './StepSubEvents';
 import StepBuyerDetails from './StepBuyerDetails';
 import StepReview from './StepReview';
 import StepSuccess from './StepSuccess';
+import { clearAttempt, saveContext } from '@/utils/checkoutAttempt';
 import Alert from '@/components/ui/alert/Alert';
 
 export type CheckoutStep = 'tickets' | 'subevents' | 'buyer' | 'review' | 'success';
@@ -69,6 +70,13 @@ export default function CheckoutModal({
     }
   }, [isOpen]);
 
+  // Re-enable the button if the browser restores this page after "Back" from Safepay
+  useEffect(() => {
+    const restore = () => setIsSubmitting(false);
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+
   // Lock body scroll when open
   useEffect(() => {
     if (isOpen) {
@@ -118,16 +126,30 @@ export default function CheckoutModal({
 
       const response = await publicService.checkout(eventId, payload);
 
-      setCheckoutResponse(response);
+      if (response.paymentRequired) {
+        if (!response.checkoutUrl) throw new Error('Payment link is missing. Please try again.');
+        saveContext({
+          returnPath: window.location.pathname,
+          buyerName: payload.buyerName,
+          buyerEmail: payload.buyerEmail,
+          totalTickets: response.totalTickets,
+          primaryColor,
+          secondaryColor,
+        });
+        window.location.href = response.checkoutUrl;
+        return; // keep the button disabled while the browser leaves
+      }
 
+      clearAttempt();
+      setCheckoutResponse(response);
       setStep('success');
+      setIsSubmitting(false);
     } catch (err: any) {
       setAlert({
         variant: 'error',
         title: 'Checkout Failed',
         message: err.message || 'Something went wrong. Please try again.',
       });
-    } finally {
       setIsSubmitting(false);
     }
   };

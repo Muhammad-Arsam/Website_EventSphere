@@ -15,6 +15,7 @@ import {
 import { eventService } from '@/api/eventService';
 import { LandingPage } from '@/types/event.types';
 import { ThemeConfigJson, TemplateName, FontStyle, TabName, SocialLinks } from '@/types/template.types';
+import Link from 'next/link';
 import Alert from '@/components/ui/alert/Alert';
 
 interface PublishingTabProps {
@@ -60,6 +61,7 @@ const SOCIAL_FIELDS: { key: keyof SocialLinks; label: string; icon: React.ReactN
 
 export default function PublishingTab({ eventId, eventStatus, onStatusChange }: PublishingTabProps) {
     const [isPublishing, setIsPublishing] = useState(false);
+    const [needsPaymentSetup, setNeedsPaymentSetup] = useState(false);
     const [toast, setToast] = useState<{
         variant: 'success' | 'error' | 'warning' | 'info';
         title: string;
@@ -150,6 +152,7 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
 
     const handlePublishToggle = async () => {
         setIsPublishing(true);
+        setNeedsPaymentSetup(false);
         try {
             if (isPublished) {
                 const msg = await eventService.unpublishEvent(eventId);
@@ -161,7 +164,11 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                 setToast({ variant: 'success', title: 'Event Published', message: msg || 'Event published successfully.', id: Date.now() });
             }
         } catch (err: any) {
-            setToast({ variant: 'error', title: 'Action Failed', message: err.message || 'Something went wrong.', id: Date.now() });
+            if (err.message?.includes('PAYMENT_SETUP_REQUIRED')) {
+                setNeedsPaymentSetup(true);
+            } else {
+                setToast({ variant: 'error', title: 'Action Failed', message: err.message || 'Something went wrong.', id: Date.now() });
+            }
         } finally {
             setIsPublishing(false);
         }
@@ -214,6 +221,13 @@ export default function PublishingTab({ eventId, eventStatus, onStatusChange }: 
                 <div className="fixed top-6 right-6 z-99999 w-full max-w-sm drop-shadow-xl animate-in fade-in slide-in-from-top-4 duration-300">
                     <Alert key={toast.id} variant={toast.variant} title={toast.title} message={toast.message} />
                 </div>
+            )}
+
+            {needsPaymentSetup && (
+                <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                    Add your Safepay keys before publishing a paid event.{' '}
+                    <Link href="/payment-settings" className="font-bold underline">Open payment settings</Link>
+                </p>
             )}
 
             {/* ── Section 1: Publish Status ── */}

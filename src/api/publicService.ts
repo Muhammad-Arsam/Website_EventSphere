@@ -15,6 +15,7 @@ import {
   ChatStreamResult,
   ChatHistoryItem,
 } from '@/types/chat.types';
+import { clearAttempt, getIdempotencyKey } from '@/utils/checkoutAttempt';
 
 // Public chat history calls use their own axios instance: no login token and no
 // refresh/redirect-to-signin logic, so visitors are never sent to /signin.
@@ -89,11 +90,13 @@ export const publicService = {
     }
   },
 
-  checkout: async (eventId: string, payload: CheckoutRequest): Promise<CheckoutResponse> => {
+  checkout: async (eventId: string, payload: CheckoutRequest, retries = 3): Promise<CheckoutResponse> => {
+    const idempotencyKey = getIdempotencyKey(eventId, JSON.stringify(payload));
     try {
       const response = await API.post<CheckoutResponse>(
         `/api/public/checkout/${eventId}`,
         payload,
+        { headers: { 'Idempotency-Key': idempotencyKey } },
       );
       return response.data;
     } catch (error) {
@@ -102,6 +105,12 @@ export const publicService = {
           error.response.data?.detail ||
           error.response.data?.message ||
           'Checkout failed. Please try again.';
+        // The first request is still running: retry with the same key.
+        if (retries > 0 && backendMessage.includes('CHECKOUT_IN_PROGRESS')) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          return publicService.checkout(eventId, payload, retries - 1);
+        }
+        if (backendMessage.includes('CHECKOUT_CLOSED')) clearAttempt();
         throw new Error(backendMessage);
       }
       throw new Error('Network error. Please check your connection.');

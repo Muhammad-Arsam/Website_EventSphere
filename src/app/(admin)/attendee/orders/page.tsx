@@ -56,6 +56,13 @@ export default function MyOrdersPage() {
         className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
       };
     }
+    if (lowerStatus === 'needs_refund') {
+      return {
+        icon: <Clock className="w-3 h-3" />,
+        text: 'Refund due',
+        className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+      };
+    }
     if (lowerStatus === 'pending') {
       return {
         icon: <Clock className="w-3 h-3" />,

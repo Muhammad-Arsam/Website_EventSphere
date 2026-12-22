@@ -207,6 +207,10 @@ export interface CheckoutResponse {
   totalPaid: number;
   totalTickets: number;
   receiptEmail: string;
+  subtotal: number;
+  discountAmount: number;
+  paymentRequired: boolean;
+  checkoutUrl: string | null;
 }
 
 // --- ORDER TYPES ---

@@ -28,7 +28,7 @@ export default function WalletKpis({ wallet, loading, pendingBalance }: Props) {
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <KpiCard
         index={0}
-        label="Available Balance"
+        label="Total collected"
         caption={caption('Ready to use')}
         icon={Wallet}
         value={walletValue(wallet?.availableBalance ?? 0)}

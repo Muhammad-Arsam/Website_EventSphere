@@ -3,7 +3,7 @@
 
 import type { EventOrder } from '@/types/event.types';
 
-export type StatusBucket = 'PAID' | 'PENDING' | 'FAILED' | 'OTHER';
+export type StatusBucket = 'PAID' | 'PENDING' | 'FAILED' | 'NEEDS_REFUND' | 'OTHER';
 export type StatusFilter = 'ALL' | 'PAID' | 'PENDING' | 'FAILED';
 export type SortKey = 'newest' | 'oldest' | 'amount-high' | 'amount-low';
 
@@ -22,6 +22,7 @@ export const getStatusBucket = (status?: string): StatusBucket => {
   if (s === 'PAID' || s === 'SUCCESS') return 'PAID';
   if (s === 'PENDING') return 'PENDING';
   if (s === 'FAILED' || s === 'CANCELLED') return 'FAILED';
+  if (s === 'NEEDS_REFUND') return 'NEEDS_REFUND';
   return 'OTHER';
 };
 

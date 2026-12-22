@@ -29,6 +29,7 @@ const BUCKET_STYLE: Record<StatusBucket, { chip: string; dot: string }> = {
     PAID: { chip: 'bg-brand-50 text-brand-700 ring-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30', dot: 'bg-brand-500' },
     PENDING: { chip: 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20', dot: 'bg-amber-400' },
     FAILED: { chip: 'bg-red-50 text-red-600 ring-red-100 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20', dot: 'bg-red-500' },
+    NEEDS_REFUND: { chip: 'bg-orange-100 text-orange-800 ring-orange-300 dark:bg-orange-500/20 dark:text-orange-300 dark:ring-orange-500/40', dot: 'bg-orange-500' },
     OTHER: { chip: 'bg-gray-100 text-gray-600 ring-gray-200 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10', dot: 'bg-gray-400' },
 };
 

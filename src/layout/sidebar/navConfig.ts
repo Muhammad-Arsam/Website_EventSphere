@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   CalendarDays,
   Compass,
+  CreditCard,
   LayoutDashboard,
   Megaphone,
   ReceiptText,
@@ -40,6 +41,7 @@ const organizerNav: NavSections = {
   ],
   others: [
     { icon: UsersRound, name: "Team Members", path: "/team-members" },
+    { icon: CreditCard, name: "Payment Settings", path: "/payment-settings" },
     { icon: Megaphone, name: "Announcement", path: "/email" },
     { icon: UserRound, name: "My Profile", path: "/profile" },
   ],
